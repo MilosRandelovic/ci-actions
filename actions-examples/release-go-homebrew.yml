@@ -1,0 +1,63 @@
+# Release a Go program on a merge to main: check the version, tag it, create the GitHub release and
+# open the formula update in the tap this repository also holds. A merge that did not bump the
+# version releases nothing, so the workflow cannot loop. The job is also skipped for the merge of
+# the formula update it opens, whose merge commit carries the pull request's title in its message.
+# The tests are not run again here; the pull request's CI ran them on this tree. If a step after
+# the tag fails, a re-run finds the tag and skips the rest: finish by hand, or delete the tag first.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, 'Update Homebrew formula for release')"
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: MilosRandelovic/ci-actions/actions/setup-go@main
+
+      - run: make build
+
+      - name: Check the version
+        id: version
+        uses: MilosRandelovic/ci-actions/actions/git-version-check@main
+        with:
+          # version-command must print the version alone; the filter keeps the last word, for a program
+          # that prints its name first. If the program fails, the version is empty and the check fails
+          # the step.
+          version-command: ./program --version | awk '{print $NF}'
+          existing-tag: report
+          changelog: CHANGELOG.md
+
+      - uses: MilosRandelovic/ci-actions/actions/git-version-tag@main
+        if: steps.version.outputs.exists == 'false'
+        with:
+          tag: ${{ steps.version.outputs.tag }}
+
+      - uses: MilosRandelovic/ci-actions/actions/release-github@main
+        if: steps.version.outputs.exists == 'false'
+        with:
+          tag: ${{ steps.version.outputs.tag }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Point the formula at the release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: ./scripts/update-formula.sh "$TAG"
+
+      - uses: MilosRandelovic/ci-actions/actions/homebrew-tap-pr@main
+        if: steps.version.outputs.exists == 'false'
+        with:
+          token: ${{ secrets.TAP_PAT }}
+          tag: ${{ steps.version.outputs.tag }}
+          kind: formula
+          add-paths: Formula/program.rb

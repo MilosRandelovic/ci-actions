@@ -1,0 +1,48 @@
+name: Check the version
+description: Read the version a repository declares, derive its tag and say whether that tag already exists
+
+inputs:
+  version-file:
+    description: File the version is read from; give this with version-pattern, or give version-command
+    default: ''
+  version-pattern:
+    description: Extended regular expression that matches the whole of the version's line in version-file, with one capture group around the version
+    default: ''
+  version-command:
+    description: Shell command that prints the version alone on one line, for a version only the built program knows
+    default: ''
+  tag-prefix:
+    description: Text put before the version to form the tag
+    default: v
+  existing-tag:
+    description: What an existing tag means; 'fail' stops the job, 'report' sets the exists output and goes on
+    default: fail
+  changelog:
+    description: Changelog file that must hold a '## [version]' heading for this version; empty skips the check
+    default: ''
+
+outputs:
+  version:
+    description: The version, such as 1.2.3
+    value: ${{ steps.check.outputs.version }}
+  tag:
+    description: The tag for the version, such as v1.2.3
+    value: ${{ steps.check.outputs.tag }}
+  exists:
+    description: Whether the tag already exists ('true' or 'false')
+    value: ${{ steps.check.outputs.exists }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read the version and look for its tag
+      id: check
+      shell: sh
+      env:
+        VERSION_FILE: ${{ inputs.version-file }}
+        VERSION_PATTERN: ${{ inputs.version-pattern }}
+        VERSION_COMMAND: ${{ inputs.version-command }}
+        TAG_PREFIX: ${{ inputs.tag-prefix }}
+        EXISTING_TAG: ${{ inputs.existing-tag }}
+        CHANGELOG: ${{ inputs.changelog }}
+      run: sh "$GITHUB_ACTION_PATH/check.sh"

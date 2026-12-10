@@ -1,0 +1,41 @@
+name: Set up Node.js
+description: Install the Node.js version a repository pins, with the npm cache, and install the locked dependencies
+
+inputs:
+  node-version:
+    description: Node.js version to install; empty to read node-version-file
+    default: ''
+  node-version-file:
+    description: File in the working directory that pins the Node.js version, read when node-version is empty
+    default: .nvmrc
+  registry-url:
+    description: Registry to configure npm for, such as https://npm.pkg.github.com; empty for none
+    default: ''
+  scope:
+    description: Scope the registry serves, such as @milosrandelovic; empty for none
+    default: ''
+  install:
+    description: Whether to run npm ci ('true' or 'false')
+    default: 'true'
+  working-directory:
+    description: Directory of the npm package
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Install Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version == '' && format('{0}/{1}', inputs.working-directory, inputs.node-version-file) || '' }}
+        registry-url: ${{ inputs.registry-url }}
+        scope: ${{ inputs.scope }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+    - name: Install dependencies
+      if: inputs.install == 'true'
+      shell: sh
+      working-directory: ${{ inputs.working-directory }}
+      run: npm ci
