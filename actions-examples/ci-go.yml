@@ -1,0 +1,22 @@
+# Validate a Go module on a pull request. The build, lint and test steps stay in the repository's own
+# workflow; only the setup is shared.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: MilosRandelovic/ci-actions/actions/setup-go@main
+      - uses: MilosRandelovic/ci-actions/actions/setup-shellcheck@main
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: shellcheck scripts/*.sh

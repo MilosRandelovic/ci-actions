@@ -1,0 +1,49 @@
+name: Create a GitHub release
+description: Create the GitHub release for a tag, with notes written from the commits since the previous version tag or given in a file
+
+inputs:
+  tag:
+    description: Tag the release is for, such as v1.2.3; a prefix followed by a version, unless notes-file is given
+    required: true
+  github-token:
+    description: Token that may create a release in the repository (contents write)
+    required: true
+  title:
+    description: Release title; the tag when empty
+    default: ''
+  notes-file:
+    description: Path of a notes file the caller wrote; empty to write the notes from the commits
+    default: ''
+  assets:
+    description: Files to attach to the release, one path per line as written; wildcards are not expanded
+    default: ''
+
+outputs:
+  previous-tag:
+    description: The version tag the notes start after, empty when there is none or when notes-file is given
+    value: ${{ steps.notes.outputs.previous-tag }}
+  notes-file:
+    description: Path of the release notes file
+    value: ${{ inputs.notes-file || steps.notes.outputs.notes-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Write the release notes
+      id: notes
+      if: inputs.notes-file == ''
+      shell: sh
+      env:
+        TAG: ${{ inputs.tag }}
+        NOTES_FILE: ${{ runner.temp }}/release-notes.md
+      run: sh "$GITHUB_ACTION_PATH/notes.sh"
+
+    - name: Create the release
+      shell: sh
+      env:
+        TAG: ${{ inputs.tag }}
+        TITLE: ${{ inputs.title }}
+        ASSETS: ${{ inputs.assets }}
+        NOTES_FILE: ${{ inputs.notes-file || steps.notes.outputs.notes-file }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: sh "$GITHUB_ACTION_PATH/release.sh"

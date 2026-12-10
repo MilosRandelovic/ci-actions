@@ -1,0 +1,41 @@
+name: Set up Python
+description: Install Python and a pinned uv, then create the locked project environment
+
+inputs:
+  python-version:
+    description: Python version to install
+    default: '3.13'
+  uv-version:
+    description: uv version to install
+    default: '0.11.31'
+  sync:
+    description: Whether to run uv sync --locked ('true' or 'false')
+    default: 'true'
+  groups:
+    description: Dependency groups to include in the sync, separated by spaces
+    default: ''
+  working-directory:
+    description: Directory of the Python project
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Install Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+        version: ${{ inputs.uv-version }}
+        enable-cache: true
+
+    - name: Create the locked environment
+      if: inputs.sync == 'true'
+      shell: sh
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GROUPS_INPUT: ${{ inputs.groups }}
+      run: sh "$GITHUB_ACTION_PATH/sync.sh"

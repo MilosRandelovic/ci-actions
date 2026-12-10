@@ -1,0 +1,18 @@
+# Validate an npm package on a pull request.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: MilosRandelovic/ci-actions/actions/setup-node@main
+      - run: npm run lint
+      - run: npm test

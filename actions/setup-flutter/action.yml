@@ -1,0 +1,44 @@
+name: Set up Flutter
+description: Install the Flutter SDK a project pins in .fvmrc with its cache and fetch the package dependencies at their locked versions
+
+inputs:
+  flutter-version:
+    description: Flutter version to install; empty to read the one pinned in .fvmrc in the working directory
+    default: ''
+  channel:
+    description: Flutter release channel
+    default: stable
+  pub-get:
+    description: Whether to run flutter pub get --enforce-lockfile, which fails on a stale or missing pubspec.lock ('true' or 'false')
+    default: 'true'
+  working-directory:
+    description: Directory of the Flutter project
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Read the Flutter version
+      id: version
+      shell: sh
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        FLUTTER_VERSION: ${{ inputs.flutter-version }}
+      run: sh "$GITHUB_ACTION_PATH/read-version.sh"
+
+    - name: Install Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ steps.version.outputs.version }}
+        channel: ${{ inputs.channel }}
+        cache: true
+
+    - name: Print the Flutter version
+      shell: sh
+      run: flutter --version
+
+    - name: Fetch dependencies at their locked versions
+      if: inputs.pub-get == 'true'
+      shell: sh
+      working-directory: ${{ inputs.working-directory }}
+      run: flutter pub get --enforce-lockfile

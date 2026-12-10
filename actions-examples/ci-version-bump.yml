@@ -1,0 +1,24 @@
+# Fail a pull request that would merge without a new version: the tag for the declared version must
+# not exist yet, and the changelog must have its section. existing-tag: fail makes an existing tag
+# fail the job; a release workflow sets report. It is a file of its own so that it can be copied
+# alone; a repository that has a ci.yml adds the job there.
+name: Version
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: MilosRandelovic/ci-actions/actions/git-version-check@main
+        with:
+          version-file: scripts/common.sh
+          version-pattern: '^SHORT_VERSION="(.*)"$'
+          existing-tag: fail
+          changelog: CHANGELOG.md

@@ -1,0 +1,36 @@
+name: Set up Go
+description: Install Go at the version the module declares and download its dependencies
+
+inputs:
+  go-version:
+    description: Go version to install; when empty the version comes from go-version-file
+    default: ''
+  go-version-file:
+    description: File the Go version is read from when go-version is empty, relative to working-directory
+    default: go.mod
+  cache:
+    description: Whether to cache the module and build caches ('true' or 'false')
+    default: 'true'
+  download:
+    description: Whether to run go mod download ('true' or 'false')
+    default: 'true'
+  working-directory:
+    description: Directory of the Go module; go-version-file and the go.sum that keys the cache are looked up in it
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Install Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: ${{ inputs.go-version }}
+        go-version-file: ${{ inputs.go-version == '' && format('{0}/{1}', inputs.working-directory, inputs.go-version-file) || '' }}
+        cache: ${{ inputs.cache }}
+        cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+
+    - name: Download dependencies
+      if: inputs.download == 'true'
+      shell: sh
+      working-directory: ${{ inputs.working-directory }}
+      run: go mod download
