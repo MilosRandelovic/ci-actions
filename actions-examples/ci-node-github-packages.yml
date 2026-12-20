@@ -1,0 +1,24 @@
+# Validate an npm package that installs dependencies from GitHub Packages on a pull request.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The action runs npm ci, so the token goes on this step.
+      - uses: MilosRandelovic/ci-actions/actions/setup-node@main
+        with:
+          registry-url: https://npm.pkg.github.com
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npm run lint
+      - run: npm test
