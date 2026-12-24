@@ -7,10 +7,10 @@ command names its shell; every script a command runs from the action's own direc
 executable.
 
 Checked for every step, in an action, in an example under ``actions-examples`` and in this
-repository's own workflows, whether the file ends in ``.yml`` or ``.yaml``: a command holds no ``${{ }}`` expression, because an expression in a
+repository's own workflows: a command holds no ``${{ }}`` expression, because an expression in a
 command is pasted into the script text before the shell reads it, which lets a caller's value run as
 code (values go through ``env`` or ``with``); a used action carries a version after ``@``, unless it
-is a local path.
+is a local path. An example or a workflow is read whether its name ends in ``.yml`` or ``.yaml``.
 
 Checked across the repository: every action an example uses exists, and every action is used by at
 least one example.

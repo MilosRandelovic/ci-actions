@@ -5,7 +5,8 @@ notes.sh runs in scratch git repositories, with the test's own directory as the 
 one; release.sh gets a stand-in gh that records its arguments.
 
 Not proved here: that the action's ``notes-file`` input reaches release.sh as NOTES_FILE and skips
-notes.sh, which is written in action.yml as an expression only a workflow run evaluates.
+notes.sh, or that the path notes.sh outputs reaches release.sh, each of which is written in
+action.yml as an expression only a workflow run evaluates.
 """
 
 from __future__ import annotations
@@ -70,13 +71,13 @@ class ReleaseGithubTests(unittest.TestCase):
         self.assertEqual(self.run_notes("v1.1.0").returncode, 0)
         self.assertEqual(self.subjects(), ["- second"])
 
-    def test_previous_tag_is_the_highest_version_not_the_newest_name(self) -> None:
-        git(self.repo, "tag", "v1.9.0")
-        commit(self.repo, "second")
+    def test_previous_tag_is_the_highest_version_not_the_nearest_tag_or_the_newest_name(self) -> None:
         git(self.repo, "tag", "v1.10.0")
+        commit(self.repo, "second")
+        git(self.repo, "tag", "v1.9.0")
         commit(self.repo, "third")
         self.assertEqual(self.run_notes("v1.11.0").returncode, 0)
-        self.assertEqual(self.subjects(), ["- third"])
+        self.assertEqual(self.subjects(), ["- third", "- second"])
 
     def test_a_pre_release_ranks_below_its_release(self) -> None:
         git(self.repo, "tag", "v1.2.3-rc.1")
@@ -194,10 +195,10 @@ class ReleaseGithubTests(unittest.TestCase):
         self.assertEqual(Path(f"{self.log}.token").read_text(encoding="utf-8"), "token-for-this-case\n")
 
     def test_assets_are_passed_in_order_whole_and_literally(self) -> None:
-        for name in ("one.zip", "two file.zip", "star*.zip", "other.zip"):
+        for name in ("one.zip", "two file.zip", "star*.zip", "starfish.zip"):
             (self.repo / name).write_text("x", encoding="utf-8")
         self.assertEqual(self.run_release({"assets": "one.zip\n\ntwo file.zip\nstar*.zip\n"}).returncode, 0)
-        self.assertEqual(self.gh_arguments()[:6], ["release", "create", "v1.0.0", "one.zip", "two file.zip", "star*.zip"])
+        self.assertEqual(self.gh_arguments()[:7], ["release", "create", "v1.0.0", "one.zip", "two file.zip", "star*.zip", "--title"])
 
     def test_wildcard_that_names_no_file_is_refused_not_expanded(self) -> None:
         (self.repo / "one.zip").write_text("x", encoding="utf-8")

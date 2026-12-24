@@ -44,7 +44,7 @@ class GitVersionCheckTests(unittest.TestCase):
         self.assertIn(message, result.stderr)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "")
 
-    def test_version_from_a_file_with_the_default_prefix(self) -> None:
+    def test_version_from_a_file_gives_the_version_and_its_tag(self) -> None:
         result = self.from_file()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs(self.output), {"version": "1.4.2", "tag": "v1.4.2", "exists": "false"})

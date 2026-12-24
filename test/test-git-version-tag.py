@@ -48,7 +48,9 @@ class GitVersionTagTests(unittest.TestCase):
         self.assertEqual(git(self.origin, "cat-file", "-t", "v1.0.0"), "commit")
 
     def test_identity_settings_are_left_alone(self) -> None:
-        self.tag("v1.0.0")
+        # A lightweight tag needs no identity, so the script sets none in the caller's checkout.
+        result = self.tag("v1.0.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
         settings = git(self.repo, "config", "--local", "--list").splitlines()
         self.assertEqual([line for line in settings if line.startswith("user.")], [])
 

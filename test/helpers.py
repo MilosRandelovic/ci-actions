@@ -3,8 +3,9 @@
 A script is run the way its action runs it: ``step_environment`` reads the ``env:`` block of the step
 in ``action.yml`` that runs the script, and fills each ``${{ inputs.<name> }}`` with the case's value
 or the input's declared default. A variable the action misspells, or an input it does not pass, then
-shows in the script's test. Nothing of the developer's own environment reaches a script but PATH and
-HOME.
+shows in the script's test when the value is one input; the case supplies the value of any other
+expression, which is not read. Nothing of the developer's own environment reaches a script but PATH
+and HOME.
 """
 
 from __future__ import annotations
