@@ -48,7 +48,7 @@ The Go version is read from `go.mod` unless `go-version` gives one, and the modu
 
 Inputs: `python-version`, `uv-version`, `groups`.
 
-`python-version` and `uv-version` have defaults, which a repository that needs another version overrides. `python-version` is what `actions/setup-python` installs and puts on the `PATH`. uv syncs with that Python when the project accepts it; a project that asks for another version, in `.python-version` or by `requires-python`, gets that one from uv, which fetches it itself. The sync is `uv sync --locked`, so a stale lockfile fails the step; `groups` names dependency groups to include, separated by spaces.
+`python-version` and `uv-version` have defaults, which a repository that needs another version overrides. `python-version` is what `actions/setup-python` installs and puts on the `PATH`, and it is the Python uv uses: the action passes it to `astral-sh/setup-uv`, which sets `UV_PYTHON` for the rest of the job, so the sync and every later `uv` command use that version whatever the project's `.python-version` says. A project whose `requires-python` excludes it fails at the sync. The sync is `uv sync --locked`, so a stale lockfile fails the step; `groups` names dependency groups to include, separated by spaces.
 
 ### setup-node
 
