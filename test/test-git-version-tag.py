@@ -58,6 +58,8 @@ class GitVersionTagTests(unittest.TestCase):
         commit(self.repo, "second")
         result = self.tag("v1.0.0")
         self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("v1.0.0 -> v1.0.0 (already exists)", result.stderr)
+        self.assertNotIn("::error::", result.stderr)
         self.assertEqual(git(self.origin, "rev-parse", "v1.0.0"), old)
 
     def test_empty_tag_is_refused(self) -> None:

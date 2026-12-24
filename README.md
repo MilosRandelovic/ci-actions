@@ -94,7 +94,7 @@ Inputs: `version-file`, `version-pattern`, `version-command`, `existing-tag`, `c
 
 Outputs: `version`, `tag`, `exists`.
 
-The version comes from one of two places. `version-file` with `version-pattern` reads it from a file: the pattern is an extended regular expression that matches the whole of the version's line, with one capture group around the version. `version-command` is a shell command that prints the version and nothing else, for a version only the built program knows. A value that is not of the form `1.2.3`, with an optional suffix such as `-beta.1`, fails the step. The tag is `v` followed by the version.
+The version comes from one of two places. `version-file` with `version-pattern` reads it from a file: the pattern is an extended regular expression that matches the whole of the version's line, with one capture group around the version. When several lines match, the first gives the version. `version-command` is a shell command that prints the version and nothing else, for a version only the built program knows. A value that is not of the form `1.2.3`, with an optional suffix such as `-beta.1`, fails the step. The tag is `v` followed by the version.
 
 `existing-tag` says what a tag that already exists means. `fail` stops the job, which is what a pull-request check wants: the version was not bumped. `report` sets the `exists` output and goes on, which is what a release workflow wants: a merge that did not bump the version releases nothing. Tags are fetched from `origin` first, so the checkout does not need them.
 

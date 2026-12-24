@@ -59,7 +59,7 @@ class GitVersionCheckTests(unittest.TestCase):
         (self.repo / "two.txt").write_text("version: 3.0.0\nversion: 2.0.0\n", encoding="utf-8")
         result = self.check({"version-file": "two.txt", "version-pattern": "^version: (.*)$"})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(outputs(self.output)["version"], "3.0.0")
+        self.assertEqual(outputs(self.output), {"version": "3.0.0", "tag": "v3.0.0", "exists": "false"})
 
     def test_version_from_a_command(self) -> None:
         result = self.check({"version-command": "echo 3.1.0-beta.1"})
@@ -86,6 +86,14 @@ class GitVersionCheckTests(unittest.TestCase):
     def test_unreachable_origin_fails(self) -> None:
         git(self.repo, "remote", "add", "origin", str(self.base / "nowhere.git"))
         self.assert_fails(self.from_file(), "cannot fetch tags from origin")
+
+    def test_directory_outside_a_repository_is_refused(self) -> None:
+        plain = self.base / "plain"
+        plain.mkdir()
+        environment = step_environment(ACTION, "check.sh", {"version-command": "echo 1.4.2"})
+        # The ceiling keeps git from finding a repository above the scratch directory.
+        result = run_script(SCRIPT, plain, {**environment, "GITHUB_OUTPUT": str(self.output), "GIT_CEILING_DIRECTORIES": str(self.base)})
+        self.assert_fails(result, "cannot read a git repository in")
 
     def test_tag_that_points_elsewhere_than_origins_fails_the_fetch(self) -> None:
         origin = self.base / "origin.git"

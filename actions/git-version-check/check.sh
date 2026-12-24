@@ -73,12 +73,18 @@ fi
 
 tag="v$version"
 
+git rev-parse --git-dir >/dev/null || fail "cannot read a git repository in $(pwd), so whether tag $tag exists is unknown"
 if git remote get-url origin >/dev/null 2>&1; then
     git fetch --tags --quiet origin || fail "cannot fetch tags from origin; it is unreachable, or a tag here points elsewhere than its tag there"
 fi
 
+# Exit status 1 is a tag that does not exist; any other failure says nothing about the tag.
+status=0
+git show-ref --verify --quiet "refs/tags/$tag" || status=$?
+[ "$status" -le 1 ] || fail "cannot look up tag $tag; git show-ref exited with status $status"
+
 exists=false
-if git show-ref --verify --quiet "refs/tags/$tag"; then
+if [ "$status" -eq 0 ]; then
     exists=true
     if [ "$existing_tag" = "fail" ]; then
         fail "Tag $tag already exists. Bump the version before merging."
