@@ -8,15 +8,9 @@ inputs:
   uv-version:
     description: uv version to install
     default: '0.11.31'
-  sync:
-    description: Whether to run uv sync --locked ('true' or 'false')
-    default: 'true'
   groups:
     description: Dependency groups to include in the sync, separated by spaces
     default: ''
-  working-directory:
-    description: Directory of the Python project
-    default: .
 
 runs:
   using: composite
@@ -33,9 +27,7 @@ runs:
         enable-cache: true
 
     - name: Create the locked environment
-      if: inputs.sync == 'true'
       shell: sh
-      working-directory: ${{ inputs.working-directory }}
       env:
         GROUPS_INPUT: ${{ inputs.groups }}
       run: sh "$GITHUB_ACTION_PATH/sync.sh"

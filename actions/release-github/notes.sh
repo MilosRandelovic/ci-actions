@@ -14,8 +14,8 @@
 # Usage: notes.sh
 # Reads from the environment:
 #   TAG            the tag being released, a prefix followed by a version
-#   NOTES_FILE     where the notes are written
-#   GITHUB_OUTPUT  file the previous-tag and notes-file outputs are appended to
+#   RUNNER_TEMP    the runner's temporary directory, where release-notes.md is written
+#   GITHUB_OUTPUT  file the notes-file output is appended to
 # Options: --help  print this header
 
 set -eu
@@ -31,17 +31,19 @@ fail() {
 }
 
 tag=${TAG:-}
-notes_file=${NOTES_FILE:-}
 [ -n "$tag" ] || fail "tag is empty"
-[ -n "$notes_file" ] || fail "NOTES_FILE is empty"
+# RUNNER_TEMP is read here, in the shell, so that in a job container it is the directory as the
+# container sees it.
+[ -n "${RUNNER_TEMP:-}" ] || fail "RUNNER_TEMP is empty; the runner sets it to its temporary directory"
+notes_file="$RUNNER_TEMP/release-notes.md"
 
 if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
     fail "the checkout is shallow; check out with fetch-depth: 0 so the notes can reach the previous tag"
 fi
 
-# The same form git-version-check accepts; test_version_form_is_the_one_git_version_check_accepts
-# holds the two scripts to one expression.
-version_form='[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$'
+# The form is written once, in the file beside the action directories, which git-version-check's
+# check.sh reads too, so a tag that action made always ends in a version this script accepts.
+version_form=$(cat "$(dirname "$0")/../version-form") || fail "cannot read the version form beside the action directories"
 prefix=$(printf '%s\n' "$tag" | sed -E "s/$version_form//")
 if [ "$prefix" = "$tag" ]; then
     fail "'$tag' does not end in a version of the form 1.2.3"
@@ -60,7 +62,4 @@ else
     git log --no-merges --pretty=tformat:"- %s %h" -50 >"$notes_file"
 fi
 
-{
-    echo "previous-tag=$previous_tag"
-    echo "notes-file=$notes_file"
-} >>"$GITHUB_OUTPUT"
+echo "notes-file=$notes_file" >>"$GITHUB_OUTPUT"

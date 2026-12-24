@@ -1,24 +1,8 @@
 #!/usr/bin/env python3
-"""Prove release-github's notes.sh and release.sh, run as the action runs them: the notes and the gh command.
+"""Run release-github's notes.sh and release.sh as the action runs them: the notes and the gh command.
 
-Proved here for notes.sh, in scratch repositories: the notes list the commits since the previous
-version tag, newest first, each line ended, with merges left out; the result is the same once the
-new tag exists; the previous tag is the highest version, not the newest name, with a pre-release
-below its release and a release following its own pre-release, and a tag that is not the released
-tag's prefix followed by a version (a bare word, another prefix of any length, a prefix with no
-version) is never taken; digits at the end of a prefix are read as the start of the version; with no
-earlier tag the notes hold the newest fifty commits and no more, merges left out; a range holding
-only a merge gets a placeholder line; and each refusal writes no output: a shallow checkout, an
-empty tag, a tag that does not end in a version, and a missing notes path.
-
-Proved here for release.sh, with a stand-in gh that records its arguments: the tag, the title (the
-tag by default, another when given), the notes file and the checked-out commit as target, with the
-caller's token reaching gh; assets passed in order, blank lines dropped by the split, a path with a
-space kept whole and a path with a wildcard character taken literally; a missing asset, a missing
-notes file and an empty tag each refused before gh is run.
-
-The version form is written once in notes.sh and once in git-version-check's check.sh, and the two
-lines are the same. Both scripts print their header on --help and do nothing else.
+notes.sh runs in scratch git repositories, with the test's own directory as the runner's temporary
+one; release.sh gets a stand-in gh that records its arguments.
 
 Not proved here: that the action's ``notes-file`` input reaches release.sh as NOTES_FILE and skips
 notes.sh, which is written in action.yml as an expression only a workflow run evaluates.
@@ -33,7 +17,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import ROOT, commit, git, new_repository, outputs, run_script, step_environment  # noqa: E402
+from helpers import commit, git, new_repository, outputs, run_script, step_environment  # noqa: E402
 
 ACTION = "release-github"
 NOTES = f"actions/{ACTION}/notes.sh"
@@ -49,12 +33,13 @@ class ReleaseGithubTests(unittest.TestCase):
         commit(self.repo, "first")
         self.output = self.base / "output"
         self.output.write_text("", encoding="utf-8")
-        self.notes = self.base / "notes.md"
+        self.notes = self.base / "release-notes.md"
         self.log = self.base / "gh.log"
 
-    def run_notes(self, tag: str, repo: Path = None, notes: str = None):
-        environment = step_environment(ACTION, "notes.sh", {"tag": tag}, {"NOTES_FILE": str(self.notes) if notes is None else notes})
-        return run_script(NOTES, repo or self.repo, {**environment, "GITHUB_OUTPUT": str(self.output)})
+    def run_notes(self, tag: str, repo: Path = None, runner_temp: str = None):
+        environment = step_environment(ACTION, "notes.sh", {"tag": tag})
+        runner = {"RUNNER_TEMP": str(self.base) if runner_temp is None else runner_temp, "GITHUB_OUTPUT": str(self.output)}
+        return run_script(NOTES, repo or self.repo, {**environment, **runner})
 
     def subjects(self) -> list:
         return [line.rsplit(" ", 1)[0] for line in self.notes.read_text(encoding="utf-8").splitlines()]
@@ -76,7 +61,7 @@ class ReleaseGithubTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(self.subjects()), ["- on a branch", "- second", "- third"])
         self.assertTrue(self.notes.read_text(encoding="utf-8").endswith("\n"))
-        self.assertEqual(outputs(self.output), {"previous-tag": "v1.0.0", "notes-file": str(self.notes)})
+        self.assertEqual(outputs(self.output), {"notes-file": str(self.notes)})
 
     def test_notes_are_the_same_once_the_new_tag_exists(self) -> None:
         git(self.repo, "tag", "v1.0.0")
@@ -84,7 +69,6 @@ class ReleaseGithubTests(unittest.TestCase):
         git(self.repo, "tag", "v1.1.0")
         self.assertEqual(self.run_notes("v1.1.0").returncode, 0)
         self.assertEqual(self.subjects(), ["- second"])
-        self.assertEqual(outputs(self.output)["previous-tag"], "v1.0.0")
 
     def test_previous_tag_is_the_highest_version_not_the_newest_name(self) -> None:
         git(self.repo, "tag", "v1.9.0")
@@ -92,7 +76,6 @@ class ReleaseGithubTests(unittest.TestCase):
         git(self.repo, "tag", "v1.10.0")
         commit(self.repo, "third")
         self.assertEqual(self.run_notes("v1.11.0").returncode, 0)
-        self.assertEqual(outputs(self.output)["previous-tag"], "v1.10.0")
         self.assertEqual(self.subjects(), ["- third"])
 
     def test_a_pre_release_ranks_below_its_release(self) -> None:
@@ -101,7 +84,6 @@ class ReleaseGithubTests(unittest.TestCase):
         git(self.repo, "tag", "v1.2.3")
         commit(self.repo, "third")
         self.assertEqual(self.run_notes("v1.2.4").returncode, 0)
-        self.assertEqual(outputs(self.output)["previous-tag"], "v1.2.3")
         self.assertEqual(self.subjects(), ["- third"])
 
     def test_a_release_follows_its_own_pre_release(self) -> None:
@@ -110,7 +92,6 @@ class ReleaseGithubTests(unittest.TestCase):
         git(self.repo, "tag", "v1.2.3-rc.1")
         commit(self.repo, "third")
         self.assertEqual(self.run_notes("v1.2.3").returncode, 0)
-        self.assertEqual(outputs(self.output)["previous-tag"], "v1.2.3-rc.1")
         self.assertEqual(self.subjects(), ["- third"])
 
     def test_tags_that_are_not_version_tags_are_never_the_previous_tag(self) -> None:
@@ -120,7 +101,6 @@ class ReleaseGithubTests(unittest.TestCase):
             git(self.repo, "tag", other)
         commit(self.repo, "third")
         self.assertEqual(self.run_notes("v1.1.0").returncode, 0)
-        self.assertEqual(outputs(self.output)["previous-tag"], "v1.0.0")
         self.assertEqual(self.subjects(), ["- third", "- second"])
 
     def test_a_tag_without_a_prefix_ignores_prefixed_and_bare_word_tags(self) -> None:
@@ -129,13 +109,12 @@ class ReleaseGithubTests(unittest.TestCase):
         for other in ("nightly", "v5.0.0"):
             git(self.repo, "tag", other)
         self.assertEqual(self.run_notes("1.1.0").returncode, 0)
-        self.assertEqual(outputs(self.output)["previous-tag"], "1.0.0")
+        self.assertEqual(self.subjects(), ["- second"])
 
     def test_without_an_earlier_tag_the_notes_list_the_history_newest_first(self) -> None:
         commit(self.repo, "second")
         self.assertEqual(self.run_notes("v1.0.0").returncode, 0)
         self.assertEqual(self.subjects(), ["- second", "- first"])
-        self.assertEqual(outputs(self.output)["previous-tag"], "")
         self.assertTrue(self.notes.read_text(encoding="utf-8").endswith("\n"))
 
     def test_without_an_earlier_tag_the_notes_leave_merges_out(self) -> None:
@@ -153,7 +132,6 @@ class ReleaseGithubTests(unittest.TestCase):
         git(self.repo, "tag", "x30.0.0")
         commit(self.repo, "third")
         self.assertEqual(self.run_notes("x21.1.0").returncode, 0)
-        self.assertEqual(outputs(self.output)["previous-tag"], "x30.0.0")
         self.assertEqual(self.subjects(), ["- third"])
 
     def test_without_an_earlier_tag_the_notes_stop_at_fifty_commits(self) -> None:
@@ -174,17 +152,6 @@ class ReleaseGithubTests(unittest.TestCase):
         self.assertEqual(self.run_notes("v1.0.2").returncode, 0)
         self.assertEqual(self.notes.read_text(encoding="utf-8"), "- No changes besides merges since v1.0.1.\n")
 
-    def test_version_form_is_the_one_git_version_check_accepts(self) -> None:
-        forms = []
-        for script in ("actions/release-github/notes.sh", "actions/git-version-check/check.sh"):
-            text = (ROOT / script).read_text(encoding="utf-8")
-            lines = [line for line in text.splitlines() if line.startswith("version_form=")]
-            self.assertEqual(len(lines), 1, script)
-            # Written once in this spelling; a copy spelt another way would escape this count.
-            self.assertEqual(text.count("[0-9]+\\.[0-9]+\\.[0-9]+"), 1, script)
-            forms.append(lines[0])
-        self.assertEqual(forms[0], forms[1])
-
     def test_shallow_checkout_is_refused(self) -> None:
         commit(self.repo, "second")
         shallow = self.base / "shallow"
@@ -197,8 +164,8 @@ class ReleaseGithubTests(unittest.TestCase):
     def test_tag_that_does_not_end_in_a_version_is_refused(self) -> None:
         self.assert_notes_refused(self.run_notes("nightly"), "'nightly' does not end in a version of the form 1.2.3")
 
-    def test_missing_notes_path_is_refused(self) -> None:
-        self.assert_notes_refused(self.run_notes("v1.0.0", notes=""), "NOTES_FILE is empty")
+    def test_empty_runner_temp_is_refused(self) -> None:
+        self.assert_notes_refused(self.run_notes("v1.0.0", runner_temp=""), "RUNNER_TEMP is empty")
 
     def run_release(self, inputs: dict = None, notes: str = None, arguments: tuple = ()):
         stub_dir = self.base / "bin"
@@ -225,10 +192,6 @@ class ReleaseGithubTests(unittest.TestCase):
         head = git(self.repo, "rev-parse", "HEAD")
         self.assertEqual(self.gh_arguments(), ["release", "create", "v1.0.0", "--title", "v1.0.0", "--notes-file", str(self.notes), "--target", head])
         self.assertEqual(Path(f"{self.log}.token").read_text(encoding="utf-8"), "token-for-this-case\n")
-
-    def test_title_is_used_when_given(self) -> None:
-        self.assertEqual(self.run_release({"title": "First release"}).returncode, 0)
-        self.assertEqual(self.gh_arguments()[3:5], ["--title", "First release"])
 
     def test_assets_are_passed_in_order_whole_and_literally(self) -> None:
         for name in ("one.zip", "two file.zip", "star*.zip", "other.zip"):

@@ -2,15 +2,15 @@
 # Create the GitHub release for a tag, with notes from a file and any assets attached.
 #
 # Runs gh, which reads the token from GH_TOKEN. The release is created on the commit that is checked
-# out, so a tag gh has to create lands there; a release that already exists for the tag is gh's to
-# refuse. Asset paths are passed to gh as written, one per line, with no wildcard expansion, and
-# each must be an existing file; gh's path#label form for a display label is not supported. POSIX
-# sh, because it also runs in job containers that have no bash; CI runs it under dash.
+# out: a tag that does not exist yet is created there, and one that exists is used where it is,
+# never moved; a release that already exists for the tag is gh's to refuse. Asset paths are passed
+# to gh as written, one per line, with no wildcard expansion, and each must be an existing file;
+# gh's path#label form for a display label is not supported. POSIX sh, because it also runs in job
+# containers that have no bash; CI runs it under dash.
 #
 # Usage: release.sh
 # Reads from the environment:
-#   TAG         the tag the release is for
-#   TITLE       the release title; the tag when empty
+#   TAG         the tag the release is for, which is also the release's title
 #   ASSETS      files to attach, one path per line
 #   NOTES_FILE  the release notes
 #   GH_TOKEN    token for gh
@@ -31,8 +31,6 @@ fail() {
 tag=${TAG:-}
 [ -n "$tag" ] || fail "tag is empty"
 [ -f "${NOTES_FILE:-}" ] || fail "the notes file ${NOTES_FILE:-} does not exist"
-title=${TITLE:-}
-[ -n "$title" ] || title=$tag
 
 target=$(git rev-parse HEAD)
 
@@ -49,7 +47,7 @@ for asset in ${ASSETS:-}; do
 done
 set +f
 IFS=$old_ifs
-set -- "$@" --title "$title" --notes-file "$NOTES_FILE" --target "$target"
+set -- "$@" --title "$tag" --notes-file "$NOTES_FILE" --target "$target"
 
 echo "Creating the release for $tag"
 gh "$@"

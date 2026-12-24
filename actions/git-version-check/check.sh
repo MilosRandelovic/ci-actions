@@ -10,7 +10,6 @@
 # Reads from the environment:
 #   VERSION_FILE, VERSION_PATTERN  a file and an extended regular expression with one capture group
 #   VERSION_COMMAND                or a shell command that prints the version
-#   TAG_PREFIX                     text before the version in the tag (may be empty)
 #   EXISTING_TAG                   fail or report
 #   CHANGELOG                      optional file that must hold a "## [version]" heading
 #   GITHUB_OUTPUT                  file the version, tag and exists outputs are appended to
@@ -65,14 +64,14 @@ else
     fail "give version-command, or version-file with version-pattern"
 fi
 
-# The same form release-github takes a version tag to end in;
-# test_version_form_is_the_one_git_version_check_accepts holds the two to one expression.
-version_form='[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$'
+# The form is written once, in the file beside the action directories, which release-github's
+# notes.sh reads too, so the tag made here always ends in a version that script accepts.
+version_form=$(cat "$(dirname "$0")/../version-form") || fail "cannot read the version form beside the action directories"
 if ! printf '%s\n' "$version" | grep -Eq "^$version_form"; then
     fail "'$version' is not a version of the form 1.2.3"
 fi
 
-tag="${TAG_PREFIX:-}${version}"
+tag="v$version"
 
 if git remote get-url origin >/dev/null 2>&1; then
     git fetch --tags --quiet origin || fail "cannot fetch tags from origin; it is unreachable, or a tag here points elsewhere than its tag there"

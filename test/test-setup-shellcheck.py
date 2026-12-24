@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""Prove which installer setup-shellcheck's script picks, with stand-in tools on a private PATH.
+"""Run setup-shellcheck's install.sh with stand-in tools on a private PATH.
 
 The script runs with the environment its step gives it and a PATH that holds only the stand-ins a
 case creates (and, for the header case, a link to the machine's sed), so the machine's own
 shellcheck, Homebrew, apt-get and sudo cannot answer for them. Each stand-in records its name and
-arguments. Proved here: nothing is installed when shellcheck is present; Homebrew is used when it is
-there, ahead of apt-get; apt-get runs directly as root, updating before installing; apt-get runs
-through sudo otherwise; and the script fails, installing nothing, when apt-get is there without root
-or sudo and when no installer is there at all; and --help prints the header and installs nothing.
+arguments.
 """
 
 from __future__ import annotations

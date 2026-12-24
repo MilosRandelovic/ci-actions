@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Prove git-version-tag tags the checked-out commit, pushes it and never moves a tag.
-
-Run as the action runs it, against a scratch repository with a bare origin. Proved here: the tag is
-created on HEAD, lightweight, and arrives on origin at the same commit; the repository's own
-identity settings are left alone; a tag that exists only on origin, on an older commit, fails the
-step and stays where it was; each refusal is the script's own and leaves origin without the tag: an
-empty tag, a name git does not accept, and a tag that exists locally; --help prints the header and
-creates nothing.
+"""Run git-version-tag's tag.sh as its action runs it, against a scratch repository with a bare origin.
 """
 
 from __future__ import annotations

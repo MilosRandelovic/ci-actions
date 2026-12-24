@@ -1,0 +1,29 @@
+# Tag a merge to main with the version it declares, for a repository that publishes no GitHub
+# release. A merge that did not bump the version finds its tag and tags nothing. A workflow that
+# creates a release does not need this: release-github creates the tag.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the version
+        id: version
+        uses: MilosRandelovic/ci-actions/actions/git-version-check@main
+        with:
+          version-file: scripts/common.sh
+          version-pattern: '^SHORT_VERSION="(.*)"$'
+          existing-tag: report
+
+      - uses: MilosRandelovic/ci-actions/actions/git-version-tag@main
+        if: steps.version.outputs.exists == 'false'
+        with:
+          tag: ${{ steps.version.outputs.tag }}

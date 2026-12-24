@@ -1,9 +1,9 @@
-# Release a Go program on a merge to main: check the version, tag it, create the GitHub release and
-# open the formula update in the tap this repository also holds. A merge that did not bump the
-# version releases nothing, so the workflow cannot loop. The job is also skipped for the merge of
-# the formula update it opens, whose merge commit carries the pull request's title in its message.
-# The tests are not run again here; the pull request's CI ran them on this tree. If a step after
-# the tag fails, a re-run finds the tag and skips the rest: finish by hand, or delete the tag first.
+# Release a Go program on a merge to main: check the version, create the GitHub release, which
+# creates the tag, and open the formula update in the tap this repository also holds. A merge that
+# did not bump the version finds its tag and releases nothing, so the merge of the formula update
+# this workflow opens builds and stops there. The tests are not run again here; the pull request's
+# CI ran them on this tree. A failure before the release leaves no tag, so a re-run starts again. If
+# a step after the release fails, a re-run finds the tag and skips the rest: finish that by hand.
 name: Release
 
 on:
@@ -13,7 +13,6 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
-    if: "!contains(github.event.head_commit.message, 'Update Homebrew formula for release')"
     permissions:
       contents: write
     steps:
@@ -36,11 +35,6 @@ jobs:
           version-command: ./program --version | awk '{print $NF}'
           existing-tag: report
           changelog: CHANGELOG.md
-
-      - uses: MilosRandelovic/ci-actions/actions/git-version-tag@main
-        if: steps.version.outputs.exists == 'false'
-        with:
-          tag: ${{ steps.version.outputs.tag }}
 
       - uses: MilosRandelovic/ci-actions/actions/release-github@main
         if: steps.version.outputs.exists == 'false'

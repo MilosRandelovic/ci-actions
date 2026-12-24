@@ -11,9 +11,6 @@ inputs:
   version-command:
     description: Shell command that prints the version alone on one line, for a version only the built program knows
     default: ''
-  tag-prefix:
-    description: Text put before the version to form the tag
-    default: v
   existing-tag:
     description: What an existing tag means; 'fail' stops the job, 'report' sets the exists output and goes on
     default: fail
@@ -26,7 +23,7 @@ outputs:
     description: The version, such as 1.2.3
     value: ${{ steps.check.outputs.version }}
   tag:
-    description: The tag for the version, such as v1.2.3
+    description: The tag for the version, which is v followed by it, such as v1.2.3
     value: ${{ steps.check.outputs.tag }}
   exists:
     description: Whether the tag already exists ('true' or 'false')
@@ -42,7 +39,6 @@ runs:
         VERSION_FILE: ${{ inputs.version-file }}
         VERSION_PATTERN: ${{ inputs.version-pattern }}
         VERSION_COMMAND: ${{ inputs.version-command }}
-        TAG_PREFIX: ${{ inputs.tag-prefix }}
         EXISTING_TAG: ${{ inputs.existing-tag }}
         CHANGELOG: ${{ inputs.changelog }}
       run: sh "$GITHUB_ACTION_PATH/check.sh"

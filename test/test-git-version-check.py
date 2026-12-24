@@ -1,20 +1,8 @@
 #!/usr/bin/env python3
-"""Prove what git-version-check reads, decides and refuses, run as its action runs it.
+"""Run git-version-check's check.sh as its action runs it, in a scratch git repository.
 
 Each case gives values for the action's inputs; the script's environment is built from the env block
-of action.yml, so an input left out takes its declared default. Proved here: the version read from a
-file by a pattern, a pattern holding a slash among them, the first of two matching lines, and from a
-command; the tag formed with the default prefix, another one and none; a free tag reported as not
-existing; an existing tag failing by default and reported under 'report'; a tag that exists only on
-origin found by the fetch, and an origin that cannot be reached, or whose tag of a name points
-elsewhere than the one here, failing; the changelog check passing on the bare heading and on a
-heading followed by a date, and failing without the section, on a heading that only contains the
-version, and without the file; and each refusal, which writes no output: a command with a file, a
-command with a pattern alone, no source, a file with no pattern, a missing file, a pattern that
-matches nothing, a pattern whose capture is empty, a pattern with no capture group, a command that
-fails, a command that prints two lines, a value with text after the version, a value with text
-before it, a value that is not a version, and an existing-tag value that is neither word; and --help
-printing the header and reading nothing.
+of action.yml, so an input left out takes its declared default.
 """
 
 from __future__ import annotations
@@ -77,13 +65,6 @@ class GitVersionCheckTests(unittest.TestCase):
         result = self.check({"version-command": "echo 3.1.0-beta.1"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs(self.output)["tag"], "v3.1.0-beta.1")
-
-    def test_other_prefix_and_no_prefix(self) -> None:
-        self.assertEqual(self.from_file(tag_prefix="release-").returncode, 0)
-        self.assertEqual(outputs(self.output)["tag"], "release-1.4.2")
-        self.output.write_text("", encoding="utf-8")
-        self.assertEqual(self.from_file(tag_prefix="").returncode, 0)
-        self.assertEqual(outputs(self.output)["tag"], "1.4.2")
 
     def test_existing_tag_fails_by_default(self) -> None:
         git(self.repo, "tag", "v1.4.2")

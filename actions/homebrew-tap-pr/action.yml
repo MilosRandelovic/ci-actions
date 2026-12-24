@@ -29,11 +29,12 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Check the kind
+    - name: Check the tag and the kind
       shell: sh
       env:
+        TAG: ${{ inputs.tag }}
         KIND: ${{ inputs.kind }}
-      run: sh "$GITHUB_ACTION_PATH/check-kind.sh"
+      run: sh "$GITHUB_ACTION_PATH/check-inputs.sh"
 
     - name: Open the pull request
       id: pr
