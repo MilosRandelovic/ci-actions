@@ -98,7 +98,7 @@ class ReleaseGithubTests(unittest.TestCase):
     def test_tags_that_are_not_version_tags_are_never_the_previous_tag(self) -> None:
         git(self.repo, "tag", "v1.0.0")
         commit(self.repo, "second")
-        for other in ("nightly", "vendor-snapshot", "release-9.0.0", "w9.0.0", "v2", "vnext", "9.9.9"):
+        for other in ("nightly", "vendor-snapshot", "release-9.0.0", "w9.0.0", "v2", "vnext", "9.9.9", "web-v9.0.0", "v20261224"):
             git(self.repo, "tag", other)
         commit(self.repo, "third")
         self.assertEqual(self.run_notes("v1.1.0").returncode, 0)
