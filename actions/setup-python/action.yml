@@ -3,7 +3,7 @@ description: Install Python and a pinned uv, then create the locked project envi
 
 inputs:
   python-version:
-    description: Python version to install, which uv then uses for the sync and for every later uv command of the job
+    description: Python version to install, which uv then uses, over the project's .python-version, for the sync and every later uv command of the job
     default: '3.13'
   uv-version:
     description: uv version to install
