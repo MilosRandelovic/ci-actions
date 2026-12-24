@@ -48,10 +48,11 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: ./scripts/update-formula.sh "$TAG"
 
+      # The pull request carries every changed and untracked file of the checkout, so git must ignore
+      # what the build writes.
       - uses: MilosRandelovic/ci-actions/actions/homebrew-tap-pr@main
         if: steps.version.outputs.exists == 'false'
         with:
           token: ${{ secrets.TAP_PAT }}
           tag: ${{ steps.version.outputs.tag }}
           kind: formula
-          add-paths: Formula/program.rb

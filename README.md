@@ -144,12 +144,11 @@ Without `notes-file` the checkout needs full history and tags (`fetch-depth: 0`)
     tag: ${{ steps.version.outputs.tag }}
     kind: cask
     path: homebrew-tap
-    add-paths: Casks/program.rb
 ```
 
-Inputs: `token`, `tag`, `kind`, `path`, `add-paths`, `body`.
+Inputs: `token`, `tag`, `kind`, `path`, `body`.
 
-The token must be able to push a branch and open a pull request in the tap. It is a personal access token, not the workflow's own `GITHUB_TOKEN`: that token cannot reach another repository, and a pull request it opens starts no workflow, so the tap's own checks would not run on the update. `path` is the tap checkout, which is the workflow's own checkout when it runs in the tap itself. Without `add-paths` the pull request carries every changed and untracked file under `path`, build output included, so name the formula or cask file. The commit message and title are `Update Homebrew <kind> for release <tag>`, and the branch is `release/update_<kind>_<tag>`; an empty `tag`, or a `kind` other than `formula` or `cask`, fails the step before a pull request is opened. A tap that releases from the same repository needs no rule for the merge of its own update: that merge does not bump the version, so the release example finds the tag and releases nothing.
+The token must be able to push a branch and open a pull request in the tap. It is a personal access token, not the workflow's own `GITHUB_TOKEN`: that token cannot reach another repository, and a pull request it opens starts no workflow, so the tap's own checks would not run on the update. `path` is the tap checkout, which is the workflow's own checkout when it runs in the tap itself. The pull request carries every changed and untracked file under `path`, so git must ignore any build output there. The commit message and title are `Update Homebrew <kind> for release <tag>`, and the branch is `release/update_<kind>_<tag>`; an empty `tag`, or a `kind` other than `formula` or `cask`, fails the step before a pull request is opened. A tap that releases from the same repository needs no rule for the merge of its own update: that merge does not bump the version, so the release example finds the tag and releases nothing.
 
 ## Development
 
