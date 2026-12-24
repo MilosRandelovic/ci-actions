@@ -52,9 +52,9 @@ def commit(directory: Path, message: str, name: str = "file.txt") -> None:
     git(directory, "commit", "--quiet", "--message", message)
 
 
-def step_environment(action: str, script: str, inputs: Dict[str, str], other: Optional[Dict[str, str]] = None, root: Path = ROOT) -> Dict[str, str]:
+def step_environment(action: str, script: str, inputs: Dict[str, str], other: Optional[Dict[str, str]] = None) -> Dict[str, str]:
     """The environment the action's step gives the script, with the case's values for its inputs."""
-    definition = yaml.safe_load((root / "actions" / action / "action.yml").read_text(encoding="utf-8"))
+    definition = yaml.safe_load((ROOT / "actions" / action / "action.yml").read_text(encoding="utf-8"))
     declared = definition.get("inputs") or {}
     unknown = sorted(set(inputs) - set(declared))
     if unknown:

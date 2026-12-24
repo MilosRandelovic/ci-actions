@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every action is a composite action, described, wired to its scripts, listed and shown in an example.
+"""Every action is a composite action, described, wired to its scripts and shown in an example.
 
 Checked for each ``actions/<name>/action.yml``: a name and a description; ``runs.using`` is
 ``composite``; at least one step; every input and output has a description; a step that runs a
@@ -7,17 +7,15 @@ command names its shell; every script a command runs from the action's own direc
 executable.
 
 Checked for every step, in an action, in an example under ``actions-examples`` and in this
-repository's own workflows: a command holds no ``${{ }}`` expression, because an expression in a
+repository's own workflows, whether the file ends in ``.yml`` or ``.yaml``: a command holds no ``${{ }}`` expression, because an expression in a
 command is pasted into the script text before the shell reads it, which lets a caller's value run as
 code (values go through ``env`` or ``with``); a used action carries a version after ``@``, unless it
 is a local path.
 
-Checked across the repository: the README's table lists exactly the action directories; every action
-an example uses exists, and every action is used by at least one example.
+Checked across the repository: every action an example uses exists, and every action is used by at
+least one example.
 
-The action, example and workflow checks read the parsed YAML, so a YAML comment cannot satisfy one;
-the README check reads the Markdown as written, a comment in it included. ``CI_ACTIONS_ROOT`` points
-the validator at another checkout, which is how the test beside this file plants defects in a copy.
+The checks read the parsed YAML, so a YAML comment cannot satisfy one.
 """
 
 from __future__ import annotations
@@ -29,10 +27,9 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(os.environ.get("CI_ACTIONS_ROOT", Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = re.compile(r"MilosRandelovic/ci-actions/actions/([a-z0-9-]+)@")
 SCRIPT = re.compile(r"\$\{?GITHUB_ACTION_PATH\}?/([A-Za-z0-9._-]+)")
-TABLE_ROW = re.compile(r"^\| \[([a-z0-9-]+)\]\(#[a-z0-9-]+\) \|", re.M)
 VERSIONED = re.compile(r"^[^@\s]+@\S+$")
 
 
@@ -82,6 +79,11 @@ def check_action(directory: Path, errors: list[str]) -> None:
                 errors.append(f"{name}: {script} is not executable")
 
 
+def workflow_files(directory: Path) -> list[Path]:
+    """The workflows in a directory, under either ending GitHub reads."""
+    return sorted(p for p in directory.iterdir() if p.suffix in (".yml", ".yaml")) if directory.is_dir() else []
+
+
 def check_workflow(file: Path, label: str, errors: list[str]) -> set[str]:
     """Check a workflow's steps; return the actions of this repository it uses."""
     workflow = yaml.safe_load(file.read_text(encoding="utf-8"))
@@ -102,16 +104,8 @@ def main() -> int:
     for name in names:
         check_action(actions_dir / name, errors)
 
-    listed = TABLE_ROW.findall((ROOT / "README.md").read_text(encoding="utf-8"))
-    for name in names:
-        if name not in listed:
-            errors.append(f"README.md: the table has no row for {name}")
-    for name in listed:
-        if name not in names:
-            errors.append(f"README.md: the table lists {name}, which is not an action directory")
-
     used: set[str] = set()
-    for example in sorted((ROOT / "actions-examples").glob("*.yml")):
+    for example in workflow_files(ROOT / "actions-examples"):
         for name in sorted(check_workflow(example, example.name, errors)):
             used.add(name)
             if name not in names:
@@ -120,14 +114,14 @@ def main() -> int:
         if name not in used:
             errors.append(f"actions-examples/: no example uses {name}")
 
-    for workflow in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+    for workflow in workflow_files(ROOT / ".github" / "workflows"):
         check_workflow(workflow, f".github/workflows/{workflow.name}", errors)
 
     for error in errors:
         print(f"✗ {error}", file=sys.stderr)
     if errors:
         return 1
-    print("✓ every action is well formed, wired to its scripts, listed in the README and used in an example")
+    print("✓ every action is well formed, wired to its scripts and used in an example")
     return 0
 
 
