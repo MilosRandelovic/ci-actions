@@ -65,7 +65,7 @@ else
 fi
 
 # The form is written once, in the file beside the action directories, which release-github's
-# notes.sh reads too, so the tag made here always ends in a version that script accepts.
+# notes.sh reads too, so the tag made here is always one that script accepts.
 version_form=$(cat "$(dirname "$0")/../version-form") || fail "cannot read the version form beside the action directories"
 if ! printf '%s\n' "$version" | grep -Eq "^$version_form"; then
     fail "'$version' is not a version of the form 1.2.3"

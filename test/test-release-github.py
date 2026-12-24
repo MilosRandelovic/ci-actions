@@ -104,14 +104,6 @@ class ReleaseGithubTests(unittest.TestCase):
         self.assertEqual(self.run_notes("v1.1.0").returncode, 0)
         self.assertEqual(self.subjects(), ["- third", "- second"])
 
-    def test_a_tag_without_a_prefix_ignores_prefixed_and_bare_word_tags(self) -> None:
-        git(self.repo, "tag", "1.0.0")
-        commit(self.repo, "second")
-        for other in ("nightly", "v5.0.0"):
-            git(self.repo, "tag", other)
-        self.assertEqual(self.run_notes("1.1.0").returncode, 0)
-        self.assertEqual(self.subjects(), ["- second"])
-
     def test_without_an_earlier_tag_the_notes_list_the_history_newest_first(self) -> None:
         commit(self.repo, "second")
         self.assertEqual(self.run_notes("v1.0.0").returncode, 0)
@@ -126,14 +118,6 @@ class ReleaseGithubTests(unittest.TestCase):
         git(self.repo, "merge", "--quiet", "--no-ff", "--message", "Merge side", "side")
         self.assertEqual(self.run_notes("v1.0.0").returncode, 0)
         self.assertEqual(sorted(self.subjects()), ["- first", "- on a branch", "- second"])
-
-    def test_digits_at_the_end_of_a_prefix_are_read_as_the_start_of_the_version(self) -> None:
-        git(self.repo, "tag", "x21.0.0")
-        commit(self.repo, "second")
-        git(self.repo, "tag", "x30.0.0")
-        commit(self.repo, "third")
-        self.assertEqual(self.run_notes("x21.1.0").returncode, 0)
-        self.assertEqual(self.subjects(), ["- third"])
 
     def test_without_an_earlier_tag_the_notes_stop_at_fifty_commits(self) -> None:
         for number in range(2, 54):
@@ -162,8 +146,10 @@ class ReleaseGithubTests(unittest.TestCase):
     def test_empty_tag_is_refused(self) -> None:
         self.assert_notes_refused(self.run_notes(""), "tag is empty")
 
-    def test_tag_that_does_not_end_in_a_version_is_refused(self) -> None:
-        self.assert_notes_refused(self.run_notes("nightly"), "'nightly' does not end in a version of the form 1.2.3")
+    def test_tag_that_is_not_v_and_a_version_is_refused(self) -> None:
+        for tag in ("nightly", "1.2.3", "app-v1.2.3"):
+            with self.subTest(tag=tag):
+                self.assert_notes_refused(self.run_notes(tag), f"'{tag}' is not v followed by a version of the form 1.2.3")
 
     def test_empty_runner_temp_is_refused(self) -> None:
         self.assert_notes_refused(self.run_notes("v1.0.0", runner_temp=""), "RUNNER_TEMP is empty")

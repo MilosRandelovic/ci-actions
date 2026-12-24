@@ -1,19 +1,18 @@
 #!/bin/sh
 # Write release notes: one line per commit since the previous version tag, merges left out.
 #
-# A version tag is the released tag's own prefix followed by a version of the form 1.2.3; other tags
-# (nightly, a vendor snapshot, another prefix) are ignored. The prefix is the text before the
-# longest such version the tag ends in, so digits at the end of a prefix are read as the start of
-# the version: app21.2.3 has the prefix app and the version 21.2.3. The previous tag is the highest
-# such tag other than the one being released, with a pre-release such as 1.2.3-rc.1 ranked below
-# 1.2.3, so the notes are the same whether this runs before or after the new tag is created. With no
-# previous tag the notes hold the newest fifty commits, since a first release would otherwise list
-# the whole history. Needs a checkout with full history and tags (fetch-depth: 0). POSIX sh, because
-# it also runs in job containers that have no bash; CI runs it under dash.
+# A version tag is v followed by a version of the form 1.2.3; other tags (nightly, a vendor
+# snapshot, another prefix) are ignored, and the released tag must be a version tag. The previous
+# tag is the highest version tag other than the one being released, with a pre-release such as
+# 1.2.3-rc.1 ranked below 1.2.3, so the notes are the same whether this runs before or after the new
+# tag is created. With no previous tag the notes hold the newest fifty commits, since a first
+# release would otherwise list the whole history. Needs a checkout with full history and tags
+# (fetch-depth: 0). POSIX sh, because it also runs in job containers that have no bash; CI runs it
+# under dash.
 #
 # Usage: notes.sh
 # Reads from the environment:
-#   TAG            the tag being released, a prefix followed by a version
+#   TAG            the tag being released, v followed by a version
 #   RUNNER_TEMP    the runner's temporary directory, where release-notes.md is written
 #   GITHUB_OUTPUT  file the notes-file output is appended to
 # Options: --help  print this header
@@ -42,16 +41,17 @@ if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
 fi
 
 # The form is written once, in the file beside the action directories, which git-version-check's
-# check.sh reads too, so a tag that action made always ends in a version this script accepts.
+# check.sh reads too, so a tag that action made is always one this script accepts.
 version_form=$(cat "$(dirname "$0")/../version-form") || fail "cannot read the version form beside the action directories"
-prefix=$(printf '%s\n' "$tag" | sed -E "s/$version_form//")
-if [ "$prefix" = "$tag" ]; then
-    fail "'$tag' does not end in a version of the form 1.2.3"
+if ! printf '%s\n' "$tag" | grep -Eq "^v$version_form"; then
+    fail "'$tag' is not v followed by a version of the form 1.2.3"
 fi
 
+# Listed before the pipeline, whose status is awk's alone, so that a failure of git stops the step.
+tags=$(git -c versionsort.suffix=- tag -l --sort=-version:refname) || fail "cannot list the tags"
 # The form reaches awk through the environment, where its backslashes are not read as escapes.
-previous_tag=$(git -c versionsort.suffix=- tag -l --sort=-version:refname | VERSION_FORM="^$version_form" awk -v prefix="$prefix" -v released="$tag" '
-    $0 != released && substr($0, 1, length(prefix)) == prefix && substr($0, length(prefix) + 1) ~ ENVIRON["VERSION_FORM"] { print; exit }')
+previous_tag=$(printf '%s\n' "$tags" | VERSION_FORM="^v$version_form" awk -v released="$tag" '
+    $0 != released && $0 ~ ENVIRON["VERSION_FORM"] { print; exit }')
 
 if [ -n "$previous_tag" ]; then
     git log --no-merges --pretty=tformat:"- %s %h" "${previous_tag}..HEAD" >"$notes_file"

@@ -3,7 +3,7 @@ description: Create the GitHub release for a tag, with notes written from the co
 
 inputs:
   tag:
-    description: Tag the release is for, such as v1.2.3, created on the checked-out commit when missing; it ends in a version unless notes-file is given
+    description: Tag the release is for, such as v1.2.3, created on the checked-out commit when missing; v followed by a version unless notes-file is given
     required: true
   github-token:
     description: Token that may create a release in the repository (contents write)

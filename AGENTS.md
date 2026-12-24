@@ -30,7 +30,7 @@ This file applies to the entire repository. Keep it synchronised with what the a
 - Every third-party action is referenced at a version. `test/validate-actions.py` rejects a reference with none, in actions, examples and the workflow.
 - What the actions that tag, release or open a pull request refuse:
   - `git-version-tag` refuses an empty or invalid tag and one that already exists in the checkout, and never forces its push, so `origin` refuses a tag of that name that points elsewhere and no tag is moved.
-  - `release-github` refuses, among others, an empty tag and, when it writes the notes from the commits, a tag that does not end in a version (with `notes-file` the tag's form is the caller's to check); it creates a tag that does not exist on the checked-out commit, uses one that exists where it is, and leaves a second release for the same tag to GitHub to refuse.
+  - `release-github` refuses, among others, an empty tag and, when it writes the notes from the commits, a tag that is not `v` followed by a version (with `notes-file` the tag's form is the caller's to check); it creates a tag that does not exist on the checked-out commit, uses one that exists where it is, and leaves a second release for the same tag to GitHub to refuse.
   - `homebrew-tap-pr` refuses an empty tag and a kind other than `formula` or `cask`.
 - Do not name the repositories or tooling of an organisation Miloš works for or with anywhere in this repository, because it is public and a name here would publish an association that is not this repository's to publish. Referencing a public action in a `uses:` line is not such an association.
 
@@ -38,7 +38,7 @@ This file applies to the entire repository. Keep it synchronised with what the a
 
 - Every action's inputs, outputs and defaults are a contract with the repositories that use it. A change to one reaches every consumer at its next run, since consumers reference `@main`. Keep such a change backward compatible, or change the consumers in the same piece of work and say so in the pull request.
 - The title, commit message and branch name `homebrew-tap-pr` gives its pull request are part of that contract, because a consumer's own workflow may match on them. Nothing here matches on them and nothing checks them.
-- The version form (`1.2.3` with an optional suffix) is written once, in `actions/version-form`, as an extended regular expression anchored at its end. `check.sh` and `notes.sh` each read it from beside their own action's directory, so the tag `git-version-check` makes always ends in a version `release-github` accepts.
+- The version form (`1.2.3` with an optional suffix) is written once, in `actions/version-form`, as an extended regular expression anchored at its end. `check.sh` and `notes.sh` each read it from beside their own action's directory, so the tag `git-version-check` makes is always one `release-github` accepts.
 
 ## Tests
 
