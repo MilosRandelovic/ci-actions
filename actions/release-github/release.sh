@@ -6,7 +6,8 @@
 # never moved; a release that already exists for the tag is gh's to refuse. Asset paths are passed
 # to gh as written, one per line, with no wildcard expansion, and each must be an existing file;
 # gh's path#label form for a display label is not supported. POSIX sh, because it also runs in job
-# containers that have no bash; CI runs it under dash.
+# containers that have no bash; CI runs it under dash. It needs gh, which a hosted runner has and a
+# job container may not.
 #
 # Usage: release.sh
 # Reads from the environment:

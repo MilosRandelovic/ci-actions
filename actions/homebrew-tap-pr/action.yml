@@ -21,11 +21,6 @@ inputs:
     description: Pull request body; a one-line default when empty
     default: ''
 
-outputs:
-  pull-request-url:
-    description: URL of the pull request, empty when the tap had no changes
-    value: ${{ steps.pr.outputs.pull-request-url }}
-
 runs:
   using: composite
   steps:
@@ -37,7 +32,6 @@ runs:
       run: sh "$GITHUB_ACTION_PATH/check-inputs.sh"
 
     - name: Open the pull request
-      id: pr
       uses: peter-evans/create-pull-request@v8
       with:
         token: ${{ inputs.token }}

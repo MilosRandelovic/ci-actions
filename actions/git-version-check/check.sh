@@ -76,6 +76,8 @@ tag="v$version"
 git rev-parse --git-dir >/dev/null || fail "cannot read a git repository in $(pwd), so whether tag $tag exists is unknown"
 if git remote get-url origin >/dev/null 2>&1; then
     git fetch --tags --quiet origin || fail "cannot fetch tags from origin; it is unreachable, or a tag here points elsewhere than its tag there"
+else
+    echo "There is no remote named origin here, so no tags are fetched."
 fi
 
 # Exit status 1 is a tag that does not exist; any other failure says nothing about the tag.

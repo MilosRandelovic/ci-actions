@@ -98,7 +98,7 @@ The version comes from one of two places. `version-file` with `version-pattern` 
 
 `existing-tag` says what a tag that already exists means. `fail` stops the job, which is what a pull-request check wants: the version was not bumped. `report` sets the `exists` output and goes on, which is what a release workflow wants: a merge that did not bump the version releases nothing. Tags are fetched from `origin` first, so the checkout does not need them.
 
-A workflow that gates its later steps on `exists`, as the release examples do, does not finish a release on a re-run once the tag exists: the re-run finds the tag and skips what is left. `release-github` creates the tag together with the release, so a failure before it leaves no tag and a re-run starts again; only a step after it, such as the tap's pull request, can be left undone, and that is finished by hand.
+A workflow that gates its later steps on `exists`, as `actions-examples/release-go-homebrew.yml` does, does not finish a release on a re-run once the tag exists: the re-run finds the tag and skips what is left. `release-github` creates the tag together with the release, so a failure before it leaves no tag and a re-run starts again; only a step after it, such as the tap's pull request, can be left undone, and that is finished by hand.
 
 `changelog` names a file that must hold a `## [version]` heading for the version, alone on its line or followed by a space and more, such as a date.
 
@@ -127,8 +127,6 @@ For a workflow that tags a version and creates no release, as the tag-only examp
 
 Inputs: `tag`, `github-token`, `notes-file`, `assets`.
 
-No outputs.
-
 The release is created for the tag on the checked-out commit, with the tag as its title. A tag that does not exist yet is created there, so nothing is tagged when a step before the release fails; a tag that exists is used where it is and never moved. A release that already exists for the tag is refused by GitHub.
 
 The notes hold one line per commit since the previous version tag, merges left out. A version tag is the released tag's own prefix followed by a version of the form `1.2.3`, so a tag such as `nightly`, or one with another prefix, is never taken as the previous one. The prefix is the text before the longest such version the tag ends in, so digits at the end of a prefix are read as the start of the version: `app21.2.3` has the prefix `app` and the version `21.2.3`. The previous tag is the highest such tag other than the one being released, a pre-release such as `1.2.3-rc.1` ranking below `1.2.3`, which makes the notes the same before and after the new tag is created; a release on an older line while a higher version exists therefore starts its notes after that higher version. With no previous tag the notes hold the newest fifty commits.
@@ -150,8 +148,6 @@ Without `notes-file` the checkout needs full history and tags (`fetch-depth: 0`)
 ```
 
 Inputs: `token`, `tag`, `kind`, `path`, `add-paths`, `body`.
-
-Outputs: `pull-request-url`.
 
 The token must be able to push a branch and open a pull request in the tap. It is a personal access token, not the workflow's own `GITHUB_TOKEN`: that token cannot reach another repository, and a pull request it opens starts no workflow, so the tap's own checks would not run on the update. `path` is the tap checkout, which is the workflow's own checkout when it runs in the tap itself. Without `add-paths` the pull request carries every changed and untracked file under `path`, build output included, so name the formula or cask file. The commit message and title are `Update Homebrew <kind> for release <tag>`, and the branch is `release/update_<kind>_<tag>`; an empty `tag`, or a `kind` other than `formula` or `cask`, fails the step before a pull request is opened. A tap that releases from the same repository needs no rule for the merge of its own update: that merge does not bump the version, so the release example finds the tag and releases nothing.
 
