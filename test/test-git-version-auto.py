@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import commit, git, new_repository, outputs, run_script, step_environment  # noqa: E402
+from helpers import commit, failing_git, git, new_repository, outputs, run_script, step_environment  # noqa: E402
 
 ACTION = "git-version-auto"
 SCRIPT = f"actions/{ACTION}/next.sh"
@@ -59,10 +59,11 @@ class GitVersionAutoTests(unittest.TestCase):
         (self.answers / f"{head}.json").write_text(json.dumps([pull]), encoding="utf-8")
         return head
 
-    def run_next(self, repo: Path = None, arguments: tuple = ()):
+    def run_next(self, repo: Path = None, arguments: tuple = (), failing: str = None):
         environment = step_environment(ACTION, "next.sh", {"github-token": "token-for-this-case"})
         runner = {"GITHUB_REPOSITORY": "owner/name", "GITHUB_OUTPUT": str(self.output), "GH_LOG": str(self.log), "GH_ANSWERS": str(self.answers)}
-        return run_script(SCRIPT, repo or self.repo, {**environment, **runner}, path=self.path, arguments=arguments)
+        path = self.path if failing is None else f"{self.base / 'bin'}{os.pathsep}{failing_git(self.base / 'failing', failing)}"
+        return run_script(SCRIPT, repo or self.repo, {**environment, **runner}, path=path, arguments=arguments)
 
     def lookups(self) -> list:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
@@ -209,6 +210,14 @@ class GitVersionAutoTests(unittest.TestCase):
         shallow = self.base / "shallow"
         git(self.base, "clone", "--quiet", "--depth", "1", f"file://{self.repo}", str(shallow))
         self.assert_refused(self.run_next(repo=shallow), "the checkout is shallow")
+
+    def test_tags_that_cannot_be_listed_give_no_version(self) -> None:
+        self.merged("fix", "semver:patch")
+        self.assert_refused(self.run_next(failing="tag"), "cannot list the tags")
+
+    def test_commits_that_cannot_be_listed_give_no_version(self) -> None:
+        self.merged("fix", "semver:patch")
+        self.assert_refused(self.run_next(failing="rev-list"), "cannot list the commits since v1.2.3")
 
     def test_failed_lookup_is_refused_and_gives_no_version(self) -> None:
         head = self.merged("fix", "semver:patch")

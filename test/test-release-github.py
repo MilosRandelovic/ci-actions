@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import commit, git, new_repository, outputs, run_script, step_environment  # noqa: E402
+from helpers import commit, failing_git, git, new_repository, outputs, run_script, step_environment  # noqa: E402
 
 ACTION = "release-github"
 NOTES = f"actions/{ACTION}/notes.sh"
@@ -37,10 +37,10 @@ class ReleaseGithubTests(unittest.TestCase):
         self.notes = self.base / "release-notes.md"
         self.log = self.base / "gh.log"
 
-    def run_notes(self, tag: str, repo: Path = None, runner_temp: str = None):
+    def run_notes(self, tag: str, repo: Path = None, runner_temp: str = None, path: str = None):
         environment = step_environment(ACTION, "notes.sh", {"tag": tag})
         runner = {"RUNNER_TEMP": str(self.base) if runner_temp is None else runner_temp, "GITHUB_OUTPUT": str(self.output)}
-        return run_script(NOTES, repo or self.repo, {**environment, **runner})
+        return run_script(NOTES, repo or self.repo, {**environment, **runner}, path=path)
 
     def subjects(self) -> list:
         return [line.rsplit(" ", 1)[0] for line in self.notes.read_text(encoding="utf-8").splitlines()]
@@ -150,6 +150,13 @@ class ReleaseGithubTests(unittest.TestCase):
         for tag in ("nightly", "1.2.3", "app-v1.2.3"):
             with self.subTest(tag=tag):
                 self.assert_notes_refused(self.run_notes(tag), f"'{tag}' is not v followed by a version of the form 1.2.3")
+
+    def test_tags_that_cannot_be_listed_stop_the_notes(self) -> None:
+        git(self.repo, "tag", "v1.0.0")
+        commit(self.repo, "second")
+        result = self.run_notes("v1.1.0", path=failing_git(self.base / "failing", "tag"))
+        self.assert_notes_refused(result, "cannot list the tags")
+        self.assertFalse(self.notes.exists())
 
     def test_empty_runner_temp_is_refused(self) -> None:
         self.assert_notes_refused(self.run_notes("v1.0.0", runner_temp=""), "RUNNER_TEMP is empty")

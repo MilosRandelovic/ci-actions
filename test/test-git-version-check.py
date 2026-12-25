@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import commit, git, new_repository, outputs, run_script, step_environment  # noqa: E402
+from helpers import commit, failing_git, git, new_repository, outputs, run_script, step_environment  # noqa: E402
 
 ACTION = "git-version-check"
 SCRIPT = f"actions/{ACTION}/check.sh"
@@ -31,9 +31,9 @@ class GitVersionCheckTests(unittest.TestCase):
         self.output = self.base / "output"
         self.output.write_text("", encoding="utf-8")
 
-    def check(self, inputs: dict):
+    def check(self, inputs: dict, path: str = None):
         environment = step_environment(ACTION, "check.sh", inputs)
-        return run_script(SCRIPT, self.repo, {**environment, "GITHUB_OUTPUT": str(self.output)})
+        return run_script(SCRIPT, self.repo, {**environment, "GITHUB_OUTPUT": str(self.output)}, path=path)
 
     def from_file(self, **more: str):
         return self.check({**FROM_FILE, **{key.replace("_", "-"): value for key, value in more.items()}})
@@ -48,6 +48,10 @@ class GitVersionCheckTests(unittest.TestCase):
         result = self.from_file()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs(self.output), {"version": "1.4.2", "tag": "v1.4.2", "exists": "false"})
+
+    def test_lookup_that_fails_is_not_an_available_tag(self) -> None:
+        result = self.check({**FROM_FILE, "existing-tag": "report"}, path=failing_git(self.base / "failing", "show-ref"))
+        self.assert_fails(result, "cannot look up tag v1.4.2")
 
     def test_pattern_may_hold_a_slash(self) -> None:
         (self.repo / "meta.txt").write_text("release/version: 2.0.1\n", encoding="utf-8")

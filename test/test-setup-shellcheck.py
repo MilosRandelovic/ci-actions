@@ -44,7 +44,7 @@ class SetupShellcheckTests(unittest.TestCase):
         self.stand_in("sudo", f'echo "sudo $*" >>"{self.log}"\n')
 
     def run_install(self, *arguments: str) -> subprocess.CompletedProcess:
-        # The step declares no env block, so one added to it would reach the script here.
+        # The environment is built from the step, so an env block added to it later reaches the script here.
         environment = step_environment("setup-shellcheck", "install.sh", {})
         return subprocess.run(["/bin/sh", str(SCRIPT), *arguments], capture_output=True, text=True, check=False, cwd=self.bin, env={**environment, "PATH": str(self.bin)})
 

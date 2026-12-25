@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Dict, Iterable, Optional
@@ -21,9 +22,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = re.compile(r"^\$\{\{ inputs\.([a-z0-9-]+) \}\}$")
 
-GIT_ENV = {
-    "GIT_CONFIG_GLOBAL": os.devnull,
-    "GIT_CONFIG_SYSTEM": os.devnull,
+GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+# Only the git that builds a case's repository has an identity; a script under test has none, as on a runner.
+IDENTITY = {
     "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
     "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.invalid",
 }
@@ -34,7 +35,7 @@ def base_environment() -> Dict[str, str]:
 
 
 def git(directory: Path, *arguments: str) -> str:
-    result = subprocess.run(["git", *arguments], cwd=directory, capture_output=True, text=True, check=False, env=base_environment())
+    result = subprocess.run(["git", *arguments], cwd=directory, capture_output=True, text=True, check=False, env={**base_environment(), **IDENTITY})
     if result.returncode != 0:
         raise RuntimeError(f"git {' '.join(arguments)} failed: {result.stderr}")
     return result.stdout.strip()
@@ -87,6 +88,15 @@ def run_script(script: str, directory: Path, environment: Dict[str, str], path: 
     if path is not None:
         env["PATH"] = path
     return subprocess.run(["/bin/sh", str(ROOT / script), *arguments], cwd=directory, capture_output=True, text=True, check=False, env=env)
+
+
+def failing_git(directory: Path, subcommand: str) -> str:
+    """A PATH whose git fails the one subcommand and is the machine's own for every other."""
+    directory.mkdir(parents=True, exist_ok=True)
+    stand_in = directory / "git"
+    stand_in.write_text(f'#!/bin/sh\ncase " $* " in *" {subcommand} "*) exit 128 ;; esac\nexec "{shutil.which("git")}" "$@"\n', encoding="utf-8")
+    stand_in.chmod(0o755)
+    return f"{directory}{os.pathsep}{os.environ['PATH']}"
 
 
 def outputs(file: Path) -> Dict[str, str]:
