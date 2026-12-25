@@ -162,8 +162,10 @@ class ReleaseGithubTests(unittest.TestCase):
         git(self.repo, "tag", "v1.0.0")
         commit(self.repo, "second")
         result = self.run_notes("v1.1.0", path=failing_git(self.base / "failing", "log"))
+        # Stopped by set -e, so there is no ::error:: line to look for; the empty notes file shows git log was reached.
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "")
+        self.assertEqual(self.notes.read_text(encoding="utf-8"), "")
 
     def test_empty_runner_temp_is_refused(self) -> None:
         self.assert_notes_refused(self.run_notes("v1.0.0", runner_temp=""), "RUNNER_TEMP is empty")
