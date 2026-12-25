@@ -90,7 +90,7 @@ exists=false
 if [ "$status" -eq 0 ]; then
     exists=true
     if [ "$existing_tag" = "fail" ]; then
-        fail "Tag $tag already exists. Bump the version before merging."
+        fail "Tag $tag already exists: the version was not bumped."
     fi
     echo "Tag $tag already exists."
 else

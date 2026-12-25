@@ -72,7 +72,7 @@ class GitVersionCheckTests(unittest.TestCase):
 
     def test_existing_tag_fails_by_default(self) -> None:
         git(self.repo, "tag", "v1.4.2")
-        self.assert_fails(self.from_file(), "Tag v1.4.2 already exists. Bump the version before merging.")
+        self.assert_fails(self.from_file(), "Tag v1.4.2 already exists: the version was not bumped.")
 
     def test_existing_tag_is_reported_when_asked(self) -> None:
         git(self.repo, "tag", "v1.4.2")
@@ -85,7 +85,7 @@ class GitVersionCheckTests(unittest.TestCase):
         git(self.base, "clone", "--quiet", "--bare", str(self.repo), str(origin))
         git(origin, "tag", "v1.4.2")
         git(self.repo, "remote", "add", "origin", str(origin))
-        self.assert_fails(self.from_file(), "Tag v1.4.2 already exists.")
+        self.assert_fails(self.from_file(), "Tag v1.4.2 already exists")
 
     def test_unreachable_origin_fails(self) -> None:
         git(self.repo, "remote", "add", "origin", str(self.base / "nowhere.git"))

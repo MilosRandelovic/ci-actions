@@ -61,7 +61,7 @@ Inputs: `python-version`, `uv-version`, `groups`.
 
 Inputs: `node-version`, `registry-url`.
 
-Installs the Node.js version pinned in `.nvmrc` (or the `node-version` given, which wins) with the npm cache keyed on `package-lock.json`, then runs `npm ci`. `registry-url` configures npm for a registry such as GitHub Packages. `actions/setup-node`, which this action runs, applies a GitHub Packages address to the scope of the repository's owner, and any other registry to every package. The token is the caller's to pass as `NODE_AUTH_TOKEN` in the `env` of every step that reaches the registry, this one included when `npm ci` installs a package from it.
+Installs the Node.js version pinned in `.nvmrc` (or the `node-version` given, which wins) with the npm cache keyed on `package-lock.json`, then runs `npm ci`. `registry-url` configures npm for a registry such as GitHub Packages. `actions/setup-node`, which this action runs, applies a GitHub Packages address only to packages under the repository owner's scope (`@owner/...`), so every other package still comes from npm's own registry, and applies any other registry to every package. The token is the caller's to pass as `NODE_AUTH_TOKEN` in the `env` of every step that reaches the registry, this one included when `npm ci` installs a package from it.
 
 ### setup-flutter
 
@@ -99,9 +99,9 @@ Outputs: `version`, `tag`, `exists`.
 
 The version comes from one of two places. `version-file` with `version-pattern` reads it from a file: the pattern is an extended regular expression that matches the whole of the version's line, with one capture group around the version. When several lines match, the first gives the version. `version-command` is a shell command that prints the version and nothing else, for a version only the built program knows. A value that is not of the form `1.2.3`, with an optional suffix such as `-beta.1`, fails the step. The tag is `v` followed by the version.
 
-`existing-tag` says what a tag that already exists means. `fail` stops the job, which is what a pull-request check wants: the version was not bumped. `report` sets the `exists` output and goes on, which suits a release workflow in a repository where some merges to `main` release nothing, such as one that holds its own tap: a merge that did not bump the version releases nothing. A release workflow in a repository where every merge must release uses `fail`. Tags are fetched from `origin` first, so the checkout does not need them; a checkout with no remote named `origin` fetches none, and only its own tags are looked at.
+`existing-tag` says what a tag that already exists means. `fail` stops the job, which is what a pull-request check wants: the version was not bumped. `report` sets the `exists` output and goes on, which suits a release workflow in a repository where some merges to `main` release nothing, such as one that holds its own tap, where the merge of the formula or cask update bumps no version: a merge that did not bump the version releases nothing. A release workflow in a repository where every merge must release uses `fail`. Tags are fetched from `origin` first, so the checkout does not need them; a checkout with no remote named `origin` fetches none, and only its own tags are looked at.
 
-A workflow that gates its later steps on `exists`, as `actions-examples/release-go-homebrew.yml` does, does not finish a release on a re-run once the tag exists: the re-run finds the tag and skips what is left. `release-github` creates the tag together with the release, so a failure before it leaves no tag and a re-run starts again; only a step after it, such as the tap's pull request, can be left undone, and that is finished by hand.
+A workflow that gates its later steps on `exists`, as `actions-examples/release-go-homebrew.yml` does, does not finish a release on a re-run once the tag exists: the re-run finds the tag and skips what is left. `release-github` creates the tag together with the release, so a failure before it leaves no tag and a re-run starts again; only a step after it, such as the tap's pull request, can be left undone, and that is finished by hand. With `fail`, a re-run after the tag exists stops at the check, so a step left undone after the release is finished by hand there too.
 
 `changelog` names a file that must hold a `## [version]` heading for the version, alone on its line or followed by a space and more, such as a date.
 
@@ -183,7 +183,7 @@ uv run --locked python test/run-all.py
 shellcheck actions/*/*.sh
 ```
 
-`test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, `jq` is the machine's own, and `gh`, `uv` and the package installers are stand-ins that record what they were asked to do; `gh` also answers `next.sh`'s lookup of a commit's pull requests with what a test case stored.
+`test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, except in a case that makes one git subcommand fail, `jq` is the machine's own, and `gh`, `uv` and the package installers are stand-ins that record what they were asked to do; `gh` also answers `next.sh`'s lookup of a commit's pull requests with what a test case stored.
 
 Adding an action: create `actions/<name>/action.yml`, keep any logic longer than a line in a script beside it with a test under `test/`, add a row and a section here, and use it in an example.
 

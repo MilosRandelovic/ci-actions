@@ -22,7 +22,11 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = re.compile(r"^\$\{\{ inputs\.([a-z0-9-]+) \}\}$")
 
-GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+GIT_ENV = {
+    "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
+    # Without this, git may make an identity up from the account and the host name.
+    "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "user.useConfigOnly", "GIT_CONFIG_VALUE_0": "true",
+}
 # Only the git that builds a case's repository has an identity; a script under test has none, as on a runner.
 IDENTITY = {
     "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
@@ -91,7 +95,11 @@ def run_script(script: str, directory: Path, environment: Dict[str, str], path: 
 
 
 def failing_git(directory: Path, subcommand: str) -> str:
-    """A PATH whose git fails the one subcommand and is the machine's own for every other."""
+    """A PATH whose git fails the one subcommand and is the machine's own for every other.
+
+    The word is matched anywhere in the arguments, because notes.sh calls ``git -c versionsort.suffix=- tag``,
+    where the subcommand is not the first, so a caller picks a word no other git call of the script carries.
+    """
     directory.mkdir(parents=True, exist_ok=True)
     stand_in = directory / "git"
     stand_in.write_text(f'#!/bin/sh\ncase " $* " in *" {subcommand} "*) exit 128 ;; esac\nexec "{shutil.which("git")}" "$@"\n', encoding="utf-8")

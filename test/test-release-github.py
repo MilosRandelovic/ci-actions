@@ -158,6 +158,13 @@ class ReleaseGithubTests(unittest.TestCase):
         self.assert_notes_refused(result, "cannot list the tags")
         self.assertFalse(self.notes.exists())
 
+    def test_commits_that_cannot_be_listed_stop_the_notes(self) -> None:
+        git(self.repo, "tag", "v1.0.0")
+        commit(self.repo, "second")
+        result = self.run_notes("v1.1.0", path=failing_git(self.base / "failing", "log"))
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.output.read_text(encoding="utf-8"), "")
+
     def test_empty_runner_temp_is_refused(self) -> None:
         self.assert_notes_refused(self.run_notes("v1.0.0", runner_temp=""), "RUNNER_TEMP is empty")
 

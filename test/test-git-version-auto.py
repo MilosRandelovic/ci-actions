@@ -59,10 +59,10 @@ class GitVersionAutoTests(unittest.TestCase):
         (self.answers / f"{head}.json").write_text(json.dumps([pull]), encoding="utf-8")
         return head
 
-    def run_next(self, repo: Path = None, arguments: tuple = (), failing: str = None):
+    def run_next(self, repo: Path = None, arguments: tuple = (), failing_subcommand: str = None):
         environment = step_environment(ACTION, "next.sh", {"github-token": "token-for-this-case"})
         runner = {"GITHUB_REPOSITORY": "owner/name", "GITHUB_OUTPUT": str(self.output), "GH_LOG": str(self.log), "GH_ANSWERS": str(self.answers)}
-        path = self.path if failing is None else f"{self.base / 'bin'}{os.pathsep}{failing_git(self.base / 'failing', failing)}"
+        path = self.path if failing_subcommand is None else f"{self.base / 'bin'}{os.pathsep}{failing_git(self.base / 'failing', failing_subcommand)}"
         return run_script(SCRIPT, repo or self.repo, {**environment, **runner}, path=path, arguments=arguments)
 
     def lookups(self) -> list:
@@ -213,11 +213,11 @@ class GitVersionAutoTests(unittest.TestCase):
 
     def test_tags_that_cannot_be_listed_give_no_version(self) -> None:
         self.merged("fix", "semver:patch")
-        self.assert_refused(self.run_next(failing="tag"), "cannot list the tags")
+        self.assert_refused(self.run_next(failing_subcommand="tag"), "cannot list the tags")
 
     def test_commits_that_cannot_be_listed_give_no_version(self) -> None:
         self.merged("fix", "semver:patch")
-        self.assert_refused(self.run_next(failing="rev-list"), "cannot list the commits since v1.2.3")
+        self.assert_refused(self.run_next(failing_subcommand="rev-list"), "cannot list the commits since v1.2.3")
 
     def test_failed_lookup_is_refused_and_gives_no_version(self) -> None:
         head = self.merged("fix", "semver:patch")
