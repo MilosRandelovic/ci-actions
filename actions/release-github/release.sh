@@ -1,13 +1,13 @@
 #!/bin/sh
 # Create the GitHub release for a tag, with notes from a file and any assets attached.
 #
-# Runs gh, which reads the token from GH_TOKEN. The release is created on the commit that is checked
-# out: a tag that does not exist yet is created there, and one that exists is used where it is,
-# never moved; a release that already exists for the tag is gh's to refuse. Asset paths are passed
-# to gh as written, one per line, with no wildcard expansion, and each must be an existing file;
-# gh's path#label form for a display label is not supported. POSIX sh, because it also runs in job
-# containers that have no bash; CI runs it under dash. It needs gh, which a hosted runner has and a
-# job container may not.
+# Runs gh, which reads the token from GH_TOKEN. The release is created for the tag: one that does
+# not exist yet is created on the commit that is checked out, and one that exists is used where it
+# is, never moved; a release that already exists for the tag is gh's to refuse. Asset paths are
+# passed to gh as written, one per line, with no wildcard expansion, and each must be an existing
+# file; gh's path#label form for a display label is not supported. POSIX sh, because it also runs in
+# job containers that have no bash; CI runs it under dash. It needs gh, which a hosted runner has
+# and a job container may not.
 #
 # Usage: release.sh
 # Reads from the environment:
