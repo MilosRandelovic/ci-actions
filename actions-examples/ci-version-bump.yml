@@ -1,9 +1,9 @@
 # Fail a pull request that would merge without a new version: the tag for the declared version must
 # not exist yet, and the changelog must have its section. existing-tag: fail makes an existing tag
-# fail the job; a release workflow sets report. It is a file of its own so that it can be copied
-# alone; a repository that has a ci.yml adds the job there. It does not suit a repository that also
-# holds its own tap, as the one in the Homebrew release example does: the formula update's pull
-# request carries no new version, so this job would fail it.
+# fail the job; a release workflow where some merges release nothing sets report. It is a file of
+# its own so that it can be copied alone; a repository that has a ci.yml adds the job there. It does
+# not suit a repository that also holds its own tap, as the one in release-go-homebrew.yml does:
+# the formula update's pull request carries no new version, so this job would fail it.
 name: Version
 
 on:

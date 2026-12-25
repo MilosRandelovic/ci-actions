@@ -29,6 +29,8 @@ The repository is public, so public and private repositories can both use it. An
 
 Each section below names the action's inputs and outputs and says what the action does with them. An input's description and default are in the action's `action.yml`, which is right where the two disagree. Complete workflows that use the actions are in [actions-examples](actions-examples).
 
+The setup actions read their files (`go.mod`, `pyproject.toml`, `.nvmrc`, `.fvmrc` and the lockfiles) at the repository root, so they suit a repository whose project is at its root.
+
 ### setup-go
 
 ```yaml
@@ -59,7 +61,7 @@ Inputs: `python-version`, `uv-version`, `groups`.
 
 Inputs: `node-version`, `registry-url`.
 
-Installs the Node.js version pinned in `.nvmrc` (or the `node-version` given, which wins) with the npm cache keyed on `package-lock.json`, then runs `npm ci`. `registry-url` configures npm for a registry such as GitHub Packages; the token is the caller's to pass as `NODE_AUTH_TOKEN` in the `env` of every step that reaches the registry, this one included when `npm ci` installs a package from it.
+Installs the Node.js version pinned in `.nvmrc` (or the `node-version` given, which wins) with the npm cache keyed on `package-lock.json`, then runs `npm ci`. `registry-url` configures npm for a registry such as GitHub Packages. `actions/setup-node`, which this action runs, applies a GitHub Packages address to the scope of the repository's owner, and any other registry to every package. The token is the caller's to pass as `NODE_AUTH_TOKEN` in the `env` of every step that reaches the registry, this one included when `npm ci` installs a package from it.
 
 ### setup-flutter
 
@@ -97,7 +99,7 @@ Outputs: `version`, `tag`, `exists`.
 
 The version comes from one of two places. `version-file` with `version-pattern` reads it from a file: the pattern is an extended regular expression that matches the whole of the version's line, with one capture group around the version. When several lines match, the first gives the version. `version-command` is a shell command that prints the version and nothing else, for a version only the built program knows. A value that is not of the form `1.2.3`, with an optional suffix such as `-beta.1`, fails the step. The tag is `v` followed by the version.
 
-`existing-tag` says what a tag that already exists means. `fail` stops the job, which is what a pull-request check wants: the version was not bumped. `report` sets the `exists` output and goes on, which is what a release workflow wants: a merge that did not bump the version releases nothing. Tags are fetched from `origin` first, so the checkout does not need them.
+`existing-tag` says what a tag that already exists means. `fail` stops the job, which is what a pull-request check wants: the version was not bumped. `report` sets the `exists` output and goes on, which suits a release workflow in a repository where some merges to `main` release nothing, such as one that holds its own tap: a merge that did not bump the version releases nothing. A release workflow in a repository where every merge must release uses `fail`. Tags are fetched from `origin` first, so the checkout does not need them; a checkout with no remote named `origin` fetches none, and only its own tags are looked at.
 
 A workflow that gates its later steps on `exists`, as `actions-examples/release-go-homebrew.yml` does, does not finish a release on a re-run once the tag exists: the re-run finds the tag and skips what is left. `release-github` creates the tag together with the release, so a failure before it leaves no tag and a re-run starts again; only a step after it, such as the tap's pull request, can be left undone, and that is finished by hand.
 
@@ -134,7 +136,7 @@ The checkout needs full history and tags (`fetch-depth: 0`); a shallow checkout 
 
 Inputs: `tag`.
 
-For a workflow that tags a version and creates no release, as the tag-only example does; a workflow that uses `release-github` needs no tagging step, because that action creates the tag. The job needs `contents: write` and a checkout that kept its credentials. The tag is lightweight. A tag that already exists is never moved: one in the checkout fails the step before anything is pushed, and the push is not forced, so `origin` refuses a tag of that name that points elsewhere.
+For a workflow that tags a version and creates no release, as `actions-examples/release-tag-only.yml` does; a workflow that uses `release-github` needs no tagging step, because that action creates the tag. The job needs `contents: write` and a checkout that kept its credentials. The tag is lightweight. A tag that already exists is never moved: one in the checkout fails the step before anything is pushed, and the push is not forced, so `origin` refuses a tag of that name that points elsewhere.
 
 ### release-github
 
@@ -149,7 +151,7 @@ For a workflow that tags a version and creates no release, as the tag-only examp
 
 Inputs: `tag`, `github-token`, `notes-file`, `assets`.
 
-The release is created for the tag on the checked-out commit, with the tag as its title. A tag that does not exist yet is created there, so nothing is tagged when a step before the release fails; a tag that exists is used where it is and never moved. A release that already exists for the tag is refused by GitHub.
+The release is created for the tag, with the tag as its title. A tag that does not exist yet is created on the checked-out commit, so nothing is tagged when a step before the release fails; a tag that exists is used where it is and never moved, and notes written from the commits still run to the checked-out commit. A release that already exists for the tag is refused by GitHub.
 
 The notes hold one line per commit since the previous version tag, merges left out. A version tag is `v` followed by a version of the form `1.2.3`, so a tag such as `nightly`, or one with another prefix, is never taken as the previous one, and a released tag of any other form fails the step. The previous tag is the highest version tag other than the one being released, a pre-release such as `1.2.3-rc.1` ranking below `1.2.3`, which makes the notes the same before and after the new tag is created; a release on an older line while a higher version exists therefore starts its notes after that higher version. With no previous tag the notes hold the newest fifty commits.
 
@@ -185,4 +187,4 @@ shellcheck actions/*/*.sh
 
 Adding an action: create `actions/<name>/action.yml`, keep any logic longer than a line in a script beside it with a test under `test/`, add a row and a section here, and use it in an example.
 
-A merge to `main` is the release, since every workflow references the actions at `@main`. A pull request that changes what an action does, takes or gives adds a line to [CHANGELOG.md](CHANGELOG.md).
+A merge to `main` is the release, since a workflow that uses the actions references them at `@main`. A pull request that changes what an action does, takes or gives adds a line to [CHANGELOG.md](CHANGELOG.md).

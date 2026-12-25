@@ -80,7 +80,8 @@ else
     echo "There is no remote named origin here, so no tags are fetched."
 fi
 
-# Exit status 1 is a tag that does not exist; any other failure says nothing about the tag.
+# Exit status 1 is a tag that does not exist, or a name git cannot hold; any other failure says
+# nothing about the tag.
 status=0
 git show-ref --verify --quiet "refs/tags/$tag" || status=$?
 [ "$status" -le 1 ] || fail "cannot look up tag $tag; git show-ref exited with status $status"

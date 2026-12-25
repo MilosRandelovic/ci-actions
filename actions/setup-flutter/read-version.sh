@@ -3,10 +3,10 @@
 #
 # A Flutter project pins its SDK in .fvmrc, which is also what a developer's machine reads, so the
 # workflow installs the same version without naming it a second time. Without the file, or without
-# a version in it, the step fails and nothing is installed. Run in the project's directory. Needs
-# jq, which the hosted runners have; a job container must have it installed, or the read fails as
-# if .fvmrc held no version. POSIX sh, because it also runs in job containers that have no bash; CI
-# runs it under dash.
+# a version in it, the step fails and nothing is installed. Run where .fvmrc is, which for the
+# action is the repository root. Needs jq, which the hosted runners have; a job container must have
+# it installed, or the read fails as if .fvmrc held no version. POSIX sh, because it also runs in
+# job containers that have no bash; CI runs it under dash.
 #
 # Usage: read-version.sh
 # Reads from the environment:

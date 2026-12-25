@@ -1,6 +1,7 @@
 # Tag a merge to main with the version it declares, for a repository that publishes no GitHub
-# release. A merge that did not bump the version finds its tag and tags nothing. A workflow that
-# creates a release does not need this: release-github creates the tag.
+# release. A merge that did not bump the version finds its tag and tags nothing, which
+# existing-tag: report allows; a repository where every merge must be a new version sets fail. A
+# workflow that creates a release does not need this: release-github creates the tag.
 name: Release
 
 on:
