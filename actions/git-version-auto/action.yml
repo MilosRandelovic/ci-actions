@@ -1,0 +1,30 @@
+name: Work out the next version
+description: Derive the next version from the latest tag of the form v1.2.3 and the semver labels of the pull requests merged since it
+
+inputs:
+  github-token:
+    description: Token that may read the repository's pull requests (pull-requests read)
+    required: true
+
+outputs:
+  version:
+    description: The next version, such as 1.3.0; empty when skip is 'true'
+    value: ${{ steps.next.outputs.version }}
+  tag:
+    description: The tag for the version, which is v followed by it, such as v1.3.0; empty when skip is 'true'
+    value: ${{ steps.next.outputs.tag }}
+  skip:
+    description: >-
+      Whether there is nothing to release, because every commit since the latest tag came from a pull request
+      whose only semver label is semver:none ('true' or 'false')
+    value: ${{ steps.next.outputs.skip }}
+
+runs:
+  using: composite
+  steps:
+    - name: Work out the next version
+      id: next
+      shell: sh
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: sh "$GITHUB_ACTION_PATH/next.sh"

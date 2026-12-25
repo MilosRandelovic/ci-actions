@@ -22,6 +22,7 @@ The repository is public, so public and private repositories can both use it. An
 | [setup-flutter](#setup-flutter) | Installs the Flutter SDK the project pins in `.fvmrc`, with its cache, and fetches the dependencies at their locked versions |
 | [setup-shellcheck](#setup-shellcheck) | Makes shellcheck available, installing it only when it is missing |
 | [git-version-check](#git-version-check) | Reads the version a repository declares, derives its tag and says whether the tag exists |
+| [git-version-auto](#git-version-auto) | Works out the next version from the latest tag of the form `v1.2.3` and the semver labels of the pull requests merged since it |
 | [git-version-tag](#git-version-tag) | Creates a lightweight tag on the checked-out commit and pushes it, for a workflow that creates no release |
 | [release-github](#release-github) | Creates the GitHub release for a tag, and the tag when it does not exist, with notes from the commits since the previous version tag or from a file |
 | [homebrew-tap-pr](#homebrew-tap-pr) | Opens the pull request that carries a formula or cask update into a tap |
@@ -102,6 +103,27 @@ A workflow that gates its later steps on `exists`, as `actions-examples/release-
 
 `changelog` names a file that must hold a `## [version]` heading for the version, alone on its line or followed by a space and more, such as a date.
 
+### git-version-auto
+
+```yaml
+- id: version
+  uses: MilosRandelovic/ci-actions/actions/git-version-auto@main
+  with:
+    github-token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+Inputs: `github-token`.
+
+Outputs: `version`, `tag`, `skip`.
+
+For a repository that writes its version nowhere: the next version is the latest tag of the form `v1.2.3`, bumped by the highest semver label among the pull requests merged since that tag. The labels are `semver:major`, `semver:minor` and `semver:patch`, and a pull request with none of them counts as minor. The outputs are the version, such as `1.3.0`, and its tag, `v1.3.0`; the action creates no tag, which is left to `release-github` or `git-version-tag`. `actions-examples/release-auto-version.yml` is a release workflow built on it.
+
+`semver:none` marks a pull request that releases nothing, such as a change to the documents, the tests or a workflow. When every commit since the latest tag came from a pull request that carries it and no other semver label, `skip` is `true`, `version` and `tag` are empty, and the workflow gates its later steps on `skip`. Those changes go out with the next release, bumped as the other pull requests merged by then ask. A pull request that carries `semver:none` beside another semver label takes the other one. A commit pushed to the branch without a pull request names no part to bump but stops a skip, so commits pushed that way alone make a minor release.
+
+The pull requests are found from the commits on the first-parent line since the latest tag, one lookup each, so the release carries every merge since that tag and not only the one that started the run. A pull request merged into another pull request's branch counts through that other one's labels, and when a commit lists several merged pull requests, the first listed is read. The step fails when no tag of the form `v1.2.3` exists, so the first one is created by hand; a tag with a suffix, such as `v1.2.3-rc.1`, is never the latest. It also fails when the checked-out commit is already tagged with the latest version, or does not come after it, so a re-run of an old release cannot publish old code as the next version.
+
+The checkout needs full history and tags (`fetch-depth: 0`); a shallow checkout fails the step. The token needs `pull-requests: read`. The labels themselves are created in each repository by hand.
+
 ### git-version-tag
 
 ```yaml
@@ -148,7 +170,7 @@ Without `notes-file` the checkout needs full history and tags (`fetch-depth: 0`)
 
 Inputs: `token`, `tag`, `kind`, `path`, `body`.
 
-The token must be able to push a branch and open a pull request in the tap. It is a personal access token, not the workflow's own `GITHUB_TOKEN`: that token cannot reach another repository, and a pull request it opens starts no workflow, so the tap's own checks would not run on the update. `path` is the tap checkout, which is the workflow's own checkout when it runs in the tap itself. The pull request carries every changed and untracked file under `path`, so git must ignore any build output there. The commit message and title are `Update Homebrew <kind> for release <tag>`, and the branch is `release/update_<kind>_<tag>`; an empty `tag`, or a `kind` other than `formula` or `cask`, fails the step before a pull request is opened. A tap that releases from the same repository needs no rule for the merge of its own update: that merge does not bump the version, so the release example finds the tag and releases nothing.
+The token must be able to push a branch and open a pull request in the tap. It is a personal access token, not the workflow's own `GITHUB_TOKEN`: that token cannot reach another repository, and a pull request it opens starts no workflow, so the tap's own checks would not run on the update. `path` is the tap checkout, which is the workflow's own checkout when it runs in the tap itself. The pull request carries every changed and untracked file under `path`, so git must ignore any build output there. The commit message and title are `Update Homebrew <kind> for release <tag>`, and the branch is `release/update_<kind>_<tag>`; an empty `tag`, or a `kind` other than `formula` or `cask`, fails the step before a pull request is opened. A tap that releases from the same repository needs no rule for the merge of its own update when its workflow checks a declared version with `git-version-check`: that merge does not bump the version, so `actions-examples/release-go-homebrew.yml` finds the tag and releases nothing. When such a tap's workflow uses `git-version-auto` instead, the update's pull request is labelled `semver:none` before it is merged, because unlabelled it would be released as a minor version.
 
 ## Development
 
@@ -159,7 +181,7 @@ uv run --locked python test/run-all.py
 shellcheck actions/*/*.sh
 ```
 
-`test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, `jq` is the machine's own, and `gh`, `uv` and the package installers are stand-ins that record what they were asked to do.
+`test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, `jq` is the machine's own, and `gh`, `uv` and the package installers are stand-ins that record what they were asked to do; `gh` also answers `next.sh`'s lookup of a commit's pull requests with what a test case stored.
 
 Adding an action: create `actions/<name>/action.yml`, keep any logic longer than a line in a script beside it with a test under `test/`, add a row and a section here, and use it in an example.
 

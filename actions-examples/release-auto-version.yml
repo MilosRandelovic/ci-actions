@@ -1,0 +1,45 @@
+# Release on a merge to main at a version worked out from the pull requests' labels, for a
+# repository that writes its version nowhere. Each pull request carries semver:major, semver:minor,
+# semver:patch or semver:none, and one with none of them counts as minor. When every commit since
+# the latest tag came from a pull request whose only semver label is semver:none, nothing is
+# released. One run releases at a time; a merge that arrives while another run waits replaces that
+# waiting run, and the run that is left releases every merge since the latest tag as one version.
+# The first tag, such as v0.1.0, is created by hand.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Work out the next version
+        id: version
+        uses: MilosRandelovic/ci-actions/actions/git-version-auto@main
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build with the version
+        if: steps.version.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: make build VERSION="$VERSION"
+
+      - uses: MilosRandelovic/ci-actions/actions/release-github@main
+        if: steps.version.outputs.skip == 'false'
+        with:
+          tag: ${{ steps.version.outputs.tag }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
