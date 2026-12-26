@@ -47,7 +47,11 @@ tags=$(git tag -l --sort=-version:refname) || fail "cannot list the tags"
 latest_tag=$(printf '%s\n' "$tags" | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | head -n 1)
 [ -n "$latest_tag" ] || fail "no tag of the form v1.2.3 to derive the next version from; create the first one by hand"
 
-git merge-base --is-ancestor "$latest_tag" HEAD || fail "$latest_tag does not lead to the checked-out commit, so this is not the next release"
+# Exit status 1 is a tag that does not lead to the commit; any other failure says nothing about it.
+status=0
+git merge-base --is-ancestor "$latest_tag" HEAD || status=$?
+[ "$status" -le 1 ] || fail "cannot tell whether $latest_tag leads to the checked-out commit; git merge-base exited with status $status"
+[ "$status" -eq 0 ] || fail "$latest_tag does not lead to the checked-out commit, so this is not the next release"
 commits=$(git rev-list --first-parent "$latest_tag..HEAD") || fail "cannot list the commits since $latest_tag"
 [ -n "$commits" ] || fail "the checked-out commit is already released as $latest_tag"
 
