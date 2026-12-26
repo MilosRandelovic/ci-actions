@@ -31,6 +31,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # Stands for the repository's own build, which takes the version from the version step.
       - name: Build with the version
         if: steps.version.outputs.skip == 'false'
         env:
