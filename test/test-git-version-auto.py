@@ -53,11 +53,11 @@ class GitVersionAutoTests(unittest.TestCase):
         (stub_dir / "gh").chmod(0o755)
         self.path = f"{stub_dir}{os.pathsep}{os.environ['PATH']}"
 
-    def merged(self, message: str, *labels: str, merged: bool = True) -> str:
-        """Commit and store the pull request the stand-in gives for that commit; return the commit."""
+    def merged(self, message: str, *labels: str) -> str:
+        """Commit and store the merged pull request the stand-in gives for that commit; return the commit."""
         commit(self.repo, message)
         head = git(self.repo, "rev-parse", "HEAD")
-        pull = {"number": 7, "merged_at": "2026-12-26T00:00:00Z" if merged else None, "labels": [{"name": label} for label in labels]}
+        pull = {"number": 7, "merged_at": "2026-12-26T00:00:00Z", "labels": [{"name": label} for label in labels]}
         (self.answers / f"{head}.json").write_text(json.dumps([pull]), encoding="utf-8")
         return head
 
@@ -165,7 +165,10 @@ class GitVersionAutoTests(unittest.TestCase):
 
     def test_pull_request_that_was_not_merged_does_not_count(self) -> None:
         self.merged("docs", "semver:none")
-        self.merged("picked from an open pull request", "semver:major", merged=False)
+        commit(self.repo, "picked from an open pull request")
+        head = git(self.repo, "rev-parse", "HEAD")
+        still_open = {"merged_at": None, "labels": [{"name": "semver:major"}]}
+        (self.answers / f"{head}.json").write_text(json.dumps([still_open]), encoding="utf-8")
         self.assert_skipped()
 
     def test_highest_label_among_the_merged_pull_requests_of_one_commit_counts(self) -> None:
