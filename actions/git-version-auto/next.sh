@@ -9,11 +9,12 @@
 #
 # Only the commits on the first-parent line since the tag are looked up, one request each, so a
 # merged branch counts once, as its merge or squash commit, and a pull request merged into another
-# pull request's branch counts through that other one's labels. When a commit lists several merged
-# pull requests, the highest label among them counts, because GitHub does not say in what order it
-# lists them. A tag with a suffix, such as v1.2.3-rc.1, is never the latest tag, because there is
-# no part of it to bump, and neither is one with a leading zero in a part, such as v1.02.3, which
-# the shell would not read as that number. The checked-out commit must come after the latest tag: a
+# pull request's branch counts through that other one's labels, unless GitHub lists both on one
+# commit: when a commit lists several merged pull requests, the highest label among them counts,
+# because GitHub does not say in what order it lists them. A tag with a suffix, such as
+# v1.2.3-rc.1, is never the latest tag, because there is no part of it to bump, and neither is one
+# with a leading zero in a part, such as v1.010.0, because the shell reads a number with a leading
+# zero as octal. The checked-out commit must come after the latest tag: a
 # commit that is already tagged, or that the tag does not lead to, is refused, so a re-run of an
 # old release cannot publish old code as the next version. Needs a checkout with full history and
 # tags (fetch-depth: 0), and gh and jq, which a hosted runner has and a job container may not.
