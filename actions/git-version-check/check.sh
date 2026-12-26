@@ -90,7 +90,7 @@ exists=false
 if [ "$status" -eq 0 ]; then
     exists=true
     if [ "$existing_tag" = "fail" ]; then
-        fail "Tag $tag already exists, so version $version is already tagged."
+        fail "Tag $tag already exists. A change that is to be released needs a new version; a re-run after the release has nothing left to tag."
     fi
     echo "Tag $tag already exists."
 else

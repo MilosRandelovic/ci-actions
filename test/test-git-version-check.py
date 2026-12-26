@@ -68,7 +68,7 @@ class GitVersionCheckTests(unittest.TestCase):
 
     def test_existing_tag_fails_by_default(self) -> None:
         git(self.repo, "tag", "v1.4.2")
-        self.assert_fails(self.from_file(), "Tag v1.4.2 already exists, so version 1.4.2 is already tagged.")
+        self.assert_fails(self.from_file(), "Tag v1.4.2 already exists. A change that is to be released needs a new version")
 
     def test_existing_tag_is_reported_when_asked(self) -> None:
         git(self.repo, "tag", "v1.4.2")
