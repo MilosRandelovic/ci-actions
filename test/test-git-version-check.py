@@ -7,6 +7,7 @@ of action.yml, so an input left out takes its declared default.
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -38,7 +39,7 @@ class GitVersionCheckTests(unittest.TestCase):
     def from_file(self, **more: str):
         return self.check({**FROM_FILE, **{key.replace("_", "-"): value for key, value in more.items()}})
 
-    def assert_fails(self, result, message: str) -> None:
+    def assert_fails(self, result: subprocess.CompletedProcess, message: str) -> None:
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("::error::", result.stderr)
         self.assertIn(message, result.stderr)

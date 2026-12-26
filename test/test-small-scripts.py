@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import List
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import outputs, run_script, step_environment  # noqa: E402
@@ -37,7 +38,7 @@ class SmallScriptTests(unittest.TestCase):
         environment = step_environment("setup-python", "sync.sh", inputs)
         return run_script(SYNC, self.base, {**environment, "UV_LOG": str(self.log)}, path=self.path, arguments=arguments)
 
-    def uv_calls(self) -> list:
+    def uv_calls(self) -> List[str]:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
 
     def test_no_group_is_a_locked_sync_alone(self) -> None:

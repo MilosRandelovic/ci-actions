@@ -17,7 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import commit, failing_git, git, new_repository, outputs, run_script, step_environment  # noqa: E402
@@ -44,10 +44,10 @@ class ReleaseGithubTests(unittest.TestCase):
         runner = {"RUNNER_TEMP": str(self.base) if runner_temp is None else runner_temp, "GITHUB_OUTPUT": str(self.output)}
         return run_script(NOTES, repo or self.repo, {**environment, **runner}, path=path)
 
-    def subjects(self) -> list:
+    def subjects(self) -> List[str]:
         return [line.rsplit(" ", 1)[0] for line in self.notes.read_text(encoding="utf-8").splitlines()]
 
-    def assert_notes_refused(self, result, message: str) -> None:
+    def assert_notes_refused(self, result: subprocess.CompletedProcess, message: str) -> None:
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(f"::error::{message}", result.stderr)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "")
@@ -183,10 +183,10 @@ class ReleaseGithubTests(unittest.TestCase):
         environment = step_environment(ACTION, "release.sh", given, {"NOTES_FILE": str(self.notes) if notes is None else notes})
         return run_script(RELEASE, self.repo, {**environment, "GH_LOG": str(self.log)}, path=f"{stub_dir}{os.pathsep}{os.environ['PATH']}", arguments=arguments)
 
-    def gh_arguments(self) -> list:
+    def gh_arguments(self) -> List[str]:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
 
-    def assert_release_refused(self, result, message: str) -> None:
+    def assert_release_refused(self, result: subprocess.CompletedProcess, message: str) -> None:
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(f"::error::{message}", result.stderr)
         self.assertEqual(self.gh_arguments(), [])

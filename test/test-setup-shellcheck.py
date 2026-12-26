@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import List
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import step_environment  # noqa: E402
@@ -48,7 +49,7 @@ class SetupShellcheckTests(unittest.TestCase):
         environment = step_environment("setup-shellcheck", "install.sh", {})
         return subprocess.run(["/bin/sh", str(SCRIPT), *arguments], capture_output=True, text=True, check=False, cwd=self.bin, env={**environment, "PATH": str(self.bin)})
 
-    def calls(self) -> list:
+    def calls(self) -> List[str]:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
 
     def test_nothing_is_installed_when_shellcheck_is_present(self) -> None:
