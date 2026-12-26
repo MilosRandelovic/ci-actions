@@ -33,7 +33,7 @@ SCRIPT = re.compile(r"\$\{?GITHUB_ACTION_PATH\}?/([A-Za-z0-9._-]+)")
 VERSIONED = re.compile(r"^[^@\s]+@\S+$")
 
 
-def check_step(where: str, label: str, step: dict, errors: list[str]) -> None:
+def check_step(where: str, label: str, step: dict[str, object], errors: list[str]) -> None:
     """The rules every step obeys, wherever it is written."""
     command = step.get("run")
     uses = step.get("uses")
