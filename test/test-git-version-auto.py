@@ -91,6 +91,7 @@ class GitVersionAutoTests(unittest.TestCase):
         self.assert_next("1.2.4")
 
     def test_minor_label_bumps_the_minor_and_clears_the_patch(self) -> None:
+        # A latest tag with a zero major part, as a repository that starts at v0.1.0 has.
         git(self.repo, "tag", "--delete", "v1.2.3")
         git(self.repo, "tag", "v0.1.2")
         self.merged("feature", "semver:minor")
