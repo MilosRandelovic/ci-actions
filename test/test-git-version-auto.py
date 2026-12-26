@@ -175,7 +175,7 @@ class GitVersionAutoTests(unittest.TestCase):
 
     def test_latest_tag_is_the_highest_plain_version_tag(self) -> None:
         git(self.repo, "tag", "v1.10.0")
-        for other in ("v1.9.0", "v1.11.0-rc.1", "v9", "9.9.9", "web-v9.0.0", "nightly", "v20261224"):
+        for other in ("v1.9.0", "v1.11.0-rc.1", "v9", "9.9.9", "web-v9.0.0", "nightly", "v20261224", "v2.01.0"):
             git(self.repo, "tag", other)
         self.merged("fix", "semver:patch")
         self.assert_next("1.10.1")

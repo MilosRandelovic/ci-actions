@@ -10,9 +10,10 @@
 # Only the commits on the first-parent line since the tag are looked up, one request each, so a
 # merged branch counts once, as its merge or squash commit, and a pull request merged into another
 # pull request's branch counts through that other one's labels. When a commit lists several merged
-# pull requests, the first listed is read. A tag with a suffix, such as v1.2.3-rc.1,
-# is never the latest tag, because there is no part of it to bump. The checked-out commit must come
-# after the latest tag: a commit that is already tagged, or that the tag does not lead to, is
+# pull requests, the first listed is read. A tag with a suffix, such as v1.2.3-rc.1, is never the
+# latest tag, because there is no part of it to bump, and neither is one with a leading zero in a
+# part, such as v1.02.3, which the shell would not read as that number. The checked-out commit must
+# come after the latest tag: a commit that is already tagged, or that the tag does not lead to, is
 # refused, so a re-run of an old release cannot publish old code as the next version. Needs a
 # checkout with full history and tags (fetch-depth: 0), and gh and jq, which a hosted runner has and
 # a job container may not. POSIX sh, because it also runs in job containers that have no bash; CI
@@ -43,7 +44,7 @@ fi
 
 # Listed before the pipeline, whose status is head's alone, so that a failure of git stops the step.
 tags=$(git tag -l --sort=-version:refname) || fail "cannot list the tags"
-latest_tag=$(printf '%s\n' "$tags" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
+latest_tag=$(printf '%s\n' "$tags" | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | head -n 1)
 [ -n "$latest_tag" ] || fail "no tag of the form v1.2.3 to derive the next version from; create the first one by hand"
 
 git merge-base --is-ancestor "$latest_tag" HEAD || fail "$latest_tag does not lead to the checked-out commit, so this is not the next release"
