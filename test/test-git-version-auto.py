@@ -91,8 +91,10 @@ class GitVersionAutoTests(unittest.TestCase):
         self.assert_next("1.2.4")
 
     def test_minor_label_bumps_the_minor_and_clears_the_patch(self) -> None:
+        git(self.repo, "tag", "--delete", "v1.2.3")
+        git(self.repo, "tag", "v0.1.2")
         self.merged("feature", "semver:minor")
-        self.assert_next("1.3.0")
+        self.assert_next("0.2.0")
 
     def test_major_label_bumps_the_major_and_clears_the_rest(self) -> None:
         self.merged("break", "semver:major")
@@ -176,7 +178,8 @@ class GitVersionAutoTests(unittest.TestCase):
         head = git(self.repo, "rev-parse", "HEAD")
         still_open = {"merged_at": None, "labels": [{"name": "semver:major"}]}
         merged = {"merged_at": "2026-12-26T00:00:00Z", "labels": [{"name": "semver:patch"}]}
-        merged_later = {"merged_at": "2026-12-26T01:00:00Z", "labels": [{"name": "semver:minor"}]}
+        # A pull request with no semver label counts as minor by itself, whatever the others carry.
+        merged_later = {"merged_at": "2026-12-26T01:00:00Z", "labels": []}
         merged_last = {"merged_at": "2026-12-26T02:00:00Z", "labels": [{"name": "semver:patch"}]}
         (self.answers / f"{head}.json").write_text(json.dumps([still_open, merged, merged_later, merged_last]), encoding="utf-8")
         self.assert_next("1.3.0")
