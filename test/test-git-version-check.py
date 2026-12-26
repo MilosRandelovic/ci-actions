@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Dict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import commit, git, new_repository, outputs, run_script, step_environment  # noqa: E402
@@ -32,11 +33,11 @@ class GitVersionCheckTests(unittest.TestCase):
         self.output = self.base / "output"
         self.output.write_text("", encoding="utf-8")
 
-    def check(self, inputs: dict):
+    def check(self, inputs: Dict[str, str]) -> subprocess.CompletedProcess:
         environment = step_environment(ACTION, "check.sh", inputs)
         return run_script(SCRIPT, self.repo, {**environment, "GITHUB_OUTPUT": str(self.output)})
 
-    def from_file(self, **more: str):
+    def from_file(self, **more: str) -> subprocess.CompletedProcess:
         return self.check({**FROM_FILE, **{key.replace("_", "-"): value for key, value in more.items()}})
 
     def assert_fails(self, result: subprocess.CompletedProcess, message: str) -> None:

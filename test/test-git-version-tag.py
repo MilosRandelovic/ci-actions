@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -27,7 +28,7 @@ class GitVersionTagTests(unittest.TestCase):
         git(base, "clone", "--quiet", "--bare", str(self.repo), str(self.origin))
         git(self.repo, "remote", "add", "origin", str(self.origin))
 
-    def tag(self, tag: str, *arguments: str):
+    def tag(self, tag: str, *arguments: str) -> subprocess.CompletedProcess:
         return run_script(SCRIPT, self.repo, step_environment(ACTION, "tag.sh", {"tag": tag}), arguments=arguments)
 
     def origin_tags(self) -> str:

@@ -17,7 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, Iterable, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import commit, failing_git, git, new_repository, outputs, run_script, step_environment  # noqa: E402
@@ -172,7 +172,7 @@ class ReleaseGithubTests(unittest.TestCase):
     def test_empty_runner_temp_is_refused(self) -> None:
         self.assert_notes_refused(self.run_notes("v1.0.0", runner_temp=""), "RUNNER_TEMP is empty")
 
-    def run_release(self, inputs: dict = None, notes: str = None, arguments: tuple = ()):
+    def run_release(self, inputs: Optional[Dict[str, str]] = None, notes: Optional[str] = None, arguments: Iterable[str] = ()) -> subprocess.CompletedProcess:
         stub_dir = self.base / "bin"
         stub_dir.mkdir(exist_ok=True)
         stub = stub_dir / "gh"

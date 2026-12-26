@@ -7,11 +7,12 @@ sync.sh gets a stand-in uv that records its arguments; read-version.sh uses the 
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import List
+from typing import Dict, Iterable, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import outputs, run_script, step_environment  # noqa: E402
@@ -34,7 +35,7 @@ class SmallScriptTests(unittest.TestCase):
         stub.chmod(0o755)
         self.path = f"{stub_dir}{os.pathsep}{os.environ['PATH']}"
 
-    def sync(self, inputs: dict, arguments: tuple = ()):
+    def sync(self, inputs: Dict[str, str], arguments: Iterable[str] = ()) -> subprocess.CompletedProcess:
         environment = step_environment("setup-python", "sync.sh", inputs)
         return run_script(SYNC, self.base, {**environment, "UV_LOG": str(self.log)}, path=self.path, arguments=arguments)
 
@@ -61,7 +62,7 @@ class SmallScriptTests(unittest.TestCase):
         self.assertIn("Usage: sync.sh", result.stdout)
         self.assertEqual(self.uv_calls(), [])
 
-    def check_inputs(self, inputs: dict, arguments: tuple = ()):
+    def check_inputs(self, inputs: Dict[str, str], arguments: Iterable[str] = ()) -> subprocess.CompletedProcess:
         given = {"token": "unused", "tag": "v1.0.0", **inputs}
         return run_script(INPUTS, self.base, step_environment("homebrew-tap-pr", "check-inputs.sh", given), arguments=arguments)
 
@@ -87,7 +88,7 @@ class SmallScriptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Usage: check-inputs.sh", result.stdout)
 
-    def version(self, fvmrc: str = None, arguments: tuple = ()):
+    def version(self, fvmrc: Optional[str] = None, arguments: Iterable[str] = ()) -> subprocess.CompletedProcess:
         project = self.base / "project"
         project.mkdir(exist_ok=True)
         if fvmrc is not None:
