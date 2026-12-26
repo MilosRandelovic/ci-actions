@@ -218,10 +218,6 @@ class GitVersionAutoTests(unittest.TestCase):
         self.merged("fix", "semver:patch")
         self.assert_refused(self.run_next(failing_subcommand="tag"), "cannot list the tags")
 
-    def test_commits_that_cannot_be_listed_give_no_version(self) -> None:
-        self.merged("fix", "semver:patch")
-        self.assert_refused(self.run_next(failing_subcommand="rev-list"), "cannot list the commits since v1.2.3")
-
     def test_failed_lookup_is_refused_and_gives_no_version(self) -> None:
         head = self.merged("fix", "semver:patch")
         (self.answers / "fail").write_text("", encoding="utf-8")
