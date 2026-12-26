@@ -183,7 +183,7 @@ uv run --locked python test/run-all.py
 shellcheck actions/*/*.sh
 ```
 
-`test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, except in a case that makes one git subcommand fail, `jq` is the machine's own, and `gh`, `uv` and the package installers are stand-ins that record what they were asked to do; `gh` also answers `next.sh`'s lookup of a commit's pull requests with what a test case stored.
+`test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, `jq` is the machine's own, and `gh`, `uv` and the package installers are stand-ins that record what they were asked to do. The Tests section of [AGENTS.md](AGENTS.md) says what each stand-in answers and where a case departs from this.
 
 Adding an action: create `actions/<name>/action.yml`, keep any logic longer than a line in a script beside it with a test under `test/`, add a row and a section here, and use it in an example.
 
