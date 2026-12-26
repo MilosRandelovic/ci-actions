@@ -18,7 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Iterable, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import commit, failing_git, git, new_repository, outputs, run_script, step_environment  # noqa: E402
@@ -67,7 +67,7 @@ class GitVersionAutoTests(unittest.TestCase):
         path = self.path if failing_subcommand is None else f"{self.base / 'bin'}{os.pathsep}{failing_git(self.base / 'failing', failing_subcommand)}"
         return run_script(SCRIPT, repo or self.repo, {**environment, **runner}, path=path, arguments=arguments)
 
-    def lookups(self) -> list:
+    def lookups(self) -> List[str]:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
 
     def assert_next(self, version: str) -> None:
@@ -81,7 +81,7 @@ class GitVersionAutoTests(unittest.TestCase):
         self.assertEqual(outputs(self.output), {"skip": "true"})
         return result
 
-    def assert_refused(self, result, message: str) -> None:
+    def assert_refused(self, result: subprocess.CompletedProcess, message: str) -> None:
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(f"::error::{message}", result.stderr)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "")
@@ -177,15 +177,16 @@ class GitVersionAutoTests(unittest.TestCase):
         still_open = {"merged_at": None, "labels": [{"name": "semver:major"}]}
         merged = {"merged_at": "2026-12-26T00:00:00Z", "labels": [{"name": "semver:patch"}]}
         merged_later = {"merged_at": "2026-12-26T01:00:00Z", "labels": [{"name": "semver:minor"}]}
-        (self.answers / f"{head}.json").write_text(json.dumps([still_open, merged, merged_later]), encoding="utf-8")
+        merged_last = {"merged_at": "2026-12-26T02:00:00Z", "labels": [{"name": "semver:patch"}]}
+        (self.answers / f"{head}.json").write_text(json.dumps([still_open, merged, merged_later, merged_last]), encoding="utf-8")
         self.assert_next("1.3.0")
 
     def test_latest_tag_is_the_highest_plain_version_tag(self) -> None:
-        git(self.repo, "tag", "v1.10.0")
-        for other in ("v1.9.0", "v1.11.0-rc.1", "v9", "9.9.9", "web-v9.0.0", "nightly", "v20261224", "v2.01.0"):
+        git(self.repo, "tag", "v10.0.0")
+        for other in ("v9.0.0", "v10.1.0-rc.1", "v11", "11.0.0", "web-v11.0.0", "nightly", "v20261224", "v11.01.0"):
             git(self.repo, "tag", other)
         self.merged("fix", "semver:patch")
-        self.assert_next("1.10.1")
+        self.assert_next("10.0.1")
 
     def test_only_the_first_parent_line_since_the_tag_is_looked_up(self) -> None:
         git(self.repo, "switch", "--quiet", "--create", "side")
