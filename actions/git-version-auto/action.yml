@@ -16,7 +16,7 @@ outputs:
   skip:
     description: >-
       Whether there is nothing to release, because every commit since the latest tag came from a pull request
-      whose only semver label is semver:none ('true' or 'false')
+      whose only semver label is semver:none, or from no pull request ('true' or 'false')
     value: ${{ steps.next.outputs.skip }}
 
 runs:

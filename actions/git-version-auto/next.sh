@@ -2,12 +2,10 @@
 # Work out the next version from the latest v1.2.3 tag and the labels of the merged pull requests.
 #
 # The version is not written in the repository: it is the latest tag of the form v1.2.3, bumped by
-# the highest semver label among the pull requests merged since that tag. semver:major, semver:minor
-# and semver:patch name the part to bump, and a pull request with none of them counts as minor.
-# semver:none marks a pull request that releases nothing: when every commit since the tag came from
-# such a pull request there is nothing to release, and skip is true. A pull request that carries
-# semver:none beside another semver label takes the other one. A commit pushed without a pull
-# request names no part to bump but stops a skip, so a range of only such commits is a minor release.
+# the highest semver label among the pull requests merged since that tag. The git-version-auto
+# section of the README holds the rule for each label, for a pull request with no semver label and
+# for a commit pushed without a pull request. When nothing since the tag asks for a release, skip
+# is true and no version is given.
 #
 # Only the commits on the first-parent line since the tag are looked up, one request each, so a
 # merged branch counts once, as its merge or squash commit, and a pull request merged into another
@@ -52,18 +50,16 @@ git merge-base --is-ancestor "$latest_tag" HEAD || fail "$latest_tag does not le
 commits=$(git rev-list --first-parent "$latest_tag..HEAD") || fail "cannot list the commits since $latest_tag"
 [ -n "$commits" ] || fail "the checked-out commit is already released as $latest_tag"
 
-# A pull request's level: 3 major, 2 minor, 1 patch, 0 none. The highest one seen is the release's,
-# and -1 means no pull request was found yet.
-level=-1
-direct_push=false
+# A commit's level: 3 major, 2 minor, 1 patch, 0 none. The highest one seen is the release's.
+level=0
 for commit in $commits; do
     # Assigned before it is read, so that a failed lookup stops the step.
     pulls=$(gh api "repos/${GITHUB_REPOSITORY:-}/commits/$commit/pulls") || fail "cannot look up the pull request of commit $commit"
     # A line that says a merged pull request was found, then one line per label it carries.
     labels=$(printf '%s\n' "$pulls" | jq -r '[.[] | select(.merged_at != null)][0] | select(. != null) | "merged", .labels[].name') ||
         fail "cannot read the pull request of commit $commit"
+    # A commit pushed without a pull request counts as one labelled semver:none.
     if [ -z "$labels" ]; then
-        direct_push=true
         continue
     fi
     if printf '%s\n' "$labels" | grep -Fqx 'semver:major'; then
@@ -82,8 +78,8 @@ for commit in $commits; do
     fi
 done
 
-if [ "$level" -eq 0 ] && [ "$direct_push" = "false" ]; then
-    echo "Every commit since $latest_tag is from a pull request labelled semver:none, so there is nothing to release."
+if [ "$level" -eq 0 ]; then
+    echo "Every commit since $latest_tag is from a pull request labelled semver:none or from no pull request, so there is nothing to release."
     echo "skip=true" >>"$GITHUB_OUTPUT"
     exit 0
 fi
@@ -93,10 +89,8 @@ ${latest_tag#v}
 VERSION
 case "$level" in
     3) version="$((major + 1)).0.0" ;;
+    2) version="$major.$((minor + 1)).0" ;;
     1) version="$major.$minor.$((patch + 1))" ;;
-    # Minor, commits with no pull request alone, and semver:none pull requests beside a commit with
-    # no pull request.
-    *) version="$major.$((minor + 1)).0" ;;
 esac
 
 echo "The latest tag is $latest_tag and the next version is $version."

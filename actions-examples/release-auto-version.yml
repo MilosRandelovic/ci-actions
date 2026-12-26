@@ -1,10 +1,9 @@
-# Release on a merge to main at a version worked out from the pull requests' labels, for a
-# repository that writes its version nowhere. Each pull request carries semver:major, semver:minor,
-# semver:patch or semver:none, and one with none of them counts as minor. When every commit since
-# the latest tag came from a pull request whose only semver label is semver:none, nothing is
-# released. One run releases at a time; a merge that arrives while another run waits replaces that
-# waiting run, and the run that is left releases every merge since the latest tag as one version.
-# The first tag, such as v0.1.0, is created by hand.
+# Release on a merge to main at a version worked out from the pull requests' semver labels, for a
+# repository that writes its version nowhere. The git-version-auto section of ci-actions' README
+# holds the rule for each label; when nothing merged since the latest tag asks for a release,
+# nothing is released. One run releases at a time; a merge that arrives while another run waits
+# replaces that waiting run, and a run releases every merge since the latest tag up to its own
+# commit as one version. The first tag, such as v0.1.0, is created by hand.
 name: Release
 
 on:

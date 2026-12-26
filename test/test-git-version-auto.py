@@ -73,6 +73,11 @@ class GitVersionAutoTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs(self.output), {"version": version, "tag": f"v{version}", "skip": "false"})
 
+    def assert_skipped(self) -> None:
+        result = self.run_next()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(outputs(self.output), {"skip": "true"})
+
     def assert_refused(self, result, message: str) -> None:
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(f"::error::{message}", result.stderr)
@@ -109,9 +114,7 @@ class GitVersionAutoTests(unittest.TestCase):
     def test_every_pull_request_labelled_none_is_skipped(self) -> None:
         self.merged("docs", "semver:none")
         self.merged("more docs", "bug", "semver:none")
-        result = self.run_next()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(outputs(self.output), {"skip": "true"})
+        self.assert_skipped()
 
     def test_none_beside_another_semver_label_takes_the_other(self) -> None:
         self.merged("fix", "semver:none", "semver:patch")
@@ -137,10 +140,10 @@ class GitVersionAutoTests(unittest.TestCase):
         self.merged("feature", "semver:patch", "semver:minor")
         self.assert_next("1.3.0")
 
-    def test_commit_without_a_pull_request_stops_a_skip(self) -> None:
+    def test_commit_without_a_pull_request_beside_none_is_skipped(self) -> None:
         self.merged("docs", "semver:none")
         commit(self.repo, "pushed directly")
-        self.assert_next("1.3.0")
+        self.assert_skipped()
 
     def test_commit_without_a_pull_request_does_not_lower_a_major(self) -> None:
         self.merged("break", "semver:major")
@@ -152,14 +155,14 @@ class GitVersionAutoTests(unittest.TestCase):
         commit(self.repo, "pushed directly")
         self.assert_next("1.2.4")
 
-    def test_commits_without_a_pull_request_alone_are_minor(self) -> None:
+    def test_commits_without_a_pull_request_alone_are_skipped(self) -> None:
         commit(self.repo, "pushed directly")
-        self.assert_next("1.3.0")
+        self.assert_skipped()
 
     def test_pull_request_that_was_not_merged_does_not_count(self) -> None:
         self.merged("docs", "semver:none")
         self.merged("picked from an open pull request", "semver:major", merged=False)
-        self.assert_next("1.3.0")
+        self.assert_skipped()
 
     def test_first_merged_pull_request_is_read_whatever_is_listed_around_it(self) -> None:
         commit(self.repo, "fix")
