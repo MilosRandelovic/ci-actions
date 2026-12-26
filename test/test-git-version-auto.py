@@ -164,14 +164,14 @@ class GitVersionAutoTests(unittest.TestCase):
         self.merged("picked from an open pull request", "semver:major", merged=False)
         self.assert_skipped()
 
-    def test_first_merged_pull_request_is_read_whatever_is_listed_around_it(self) -> None:
+    def test_highest_label_among_the_merged_pull_requests_of_one_commit_counts(self) -> None:
         commit(self.repo, "fix")
         head = git(self.repo, "rev-parse", "HEAD")
         still_open = {"merged_at": None, "labels": [{"name": "semver:major"}]}
         merged = {"merged_at": "2026-12-26T00:00:00Z", "labels": [{"name": "semver:patch"}]}
-        merged_later = {"merged_at": "2026-12-26T01:00:00Z", "labels": [{"name": "semver:major"}]}
+        merged_later = {"merged_at": "2026-12-26T01:00:00Z", "labels": [{"name": "semver:minor"}]}
         (self.answers / f"{head}.json").write_text(json.dumps([still_open, merged, merged_later]), encoding="utf-8")
-        self.assert_next("1.2.4")
+        self.assert_next("1.3.0")
 
     def test_latest_tag_is_the_highest_plain_version_tag(self) -> None:
         git(self.repo, "tag", "v1.10.0")

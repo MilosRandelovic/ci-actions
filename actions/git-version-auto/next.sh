@@ -10,14 +10,14 @@
 # Only the commits on the first-parent line since the tag are looked up, one request each, so a
 # merged branch counts once, as its merge or squash commit, and a pull request merged into another
 # pull request's branch counts through that other one's labels. When a commit lists several merged
-# pull requests, the first listed is read. A tag with a suffix, such as v1.2.3-rc.1, is never the
-# latest tag, because there is no part of it to bump, and neither is one with a leading zero in a
-# part, such as v1.02.3, which the shell would not read as that number. The checked-out commit must
-# come after the latest tag: a commit that is already tagged, or that the tag does not lead to, is
-# refused, so a re-run of an old release cannot publish old code as the next version. Needs a
-# checkout with full history and tags (fetch-depth: 0), and gh and jq, which a hosted runner has and
-# a job container may not. POSIX sh, because it also runs in job containers that have no bash; CI
-# runs it under dash.
+# pull requests, the highest label among them counts, because GitHub does not say in what order it
+# lists them. A tag with a suffix, such as v1.2.3-rc.1, is never the latest tag, because there is
+# no part of it to bump, and neither is one with a leading zero in a part, such as v1.02.3, which
+# the shell would not read as that number. The checked-out commit must come after the latest tag: a
+# commit that is already tagged, or that the tag does not lead to, is refused, so a re-run of an
+# old release cannot publish old code as the next version. Needs a checkout with full history and
+# tags (fetch-depth: 0), and gh and jq, which a hosted runner has and a job container may not.
+# POSIX sh, because it also runs in job containers that have no bash; CI runs it under dash.
 #
 # Usage: next.sh
 # Reads from the environment:
@@ -56,26 +56,19 @@ level=0
 for commit in $commits; do
     # Assigned before it is read, so that a failed lookup stops the step.
     pulls=$(gh api "repos/${GITHUB_REPOSITORY:-}/commits/$commit/pulls") || fail "cannot look up the pull request of commit $commit"
-    # A line that says a merged pull request was found, then one line per label it carries.
-    labels=$(printf '%s\n' "$pulls" | jq -r '[.[] | select(.merged_at != null)][0] | select(. != null) | "merged", .labels[].name') ||
+    # Each merged pull request the commit lists is levelled by itself, one with no semver label as
+    # minor, and the highest level is the commit's. Nothing is printed when it lists none.
+    commit_level=$(printf '%s\n' "$pulls" | jq -r '
+        [.[] | select(.merged_at != null) | [.labels[].name] |
+            if any(. == "semver:major") then 3
+            elif any(. == "semver:minor") then 2
+            elif any(. == "semver:patch") then 1
+            elif any(. == "semver:none") then 0
+            else 2 end] | max // empty') ||
         fail "cannot read the pull request of commit $commit"
     # A commit pushed without a pull request counts as one labelled semver:none.
-    if [ -z "$labels" ]; then
-        continue
-    fi
-    if printf '%s\n' "$labels" | grep -Fqx 'semver:major'; then
-        pull_level=3
-    elif printf '%s\n' "$labels" | grep -Fqx 'semver:minor'; then
-        pull_level=2
-    elif printf '%s\n' "$labels" | grep -Fqx 'semver:patch'; then
-        pull_level=1
-    elif printf '%s\n' "$labels" | grep -Fqx 'semver:none'; then
-        pull_level=0
-    else
-        pull_level=2
-    fi
-    if [ "$pull_level" -gt "$level" ]; then
-        level=$pull_level
+    if [ -n "$commit_level" ] && [ "$commit_level" -gt "$level" ]; then
+        level=$commit_level
     fi
 done
 
