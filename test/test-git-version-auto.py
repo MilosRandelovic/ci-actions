@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Iterable, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import commit, failing_git, git, new_repository, outputs, run_script, step_environment  # noqa: E402
@@ -59,7 +61,7 @@ class GitVersionAutoTests(unittest.TestCase):
         (self.answers / f"{head}.json").write_text(json.dumps([pull]), encoding="utf-8")
         return head
 
-    def run_next(self, repo: Path = None, arguments: tuple = (), failing_subcommand: str = None):
+    def run_next(self, repo: Optional[Path] = None, arguments: Iterable[str] = (), failing_subcommand: Optional[str] = None) -> subprocess.CompletedProcess:
         environment = step_environment(ACTION, "next.sh", {"github-token": "token-for-this-case"})
         runner = {"GITHUB_REPOSITORY": "owner/name", "GITHUB_OUTPUT": str(self.output), "GH_LOG": str(self.log), "GH_ANSWERS": str(self.answers)}
         path = self.path if failing_subcommand is None else f"{self.base / 'bin'}{os.pathsep}{failing_git(self.base / 'failing', failing_subcommand)}"

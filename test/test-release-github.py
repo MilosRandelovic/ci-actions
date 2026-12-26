@@ -12,10 +12,12 @@ action.yml as an expression only a workflow run evaluates.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import commit, failing_git, git, new_repository, outputs, run_script, step_environment  # noqa: E402
@@ -37,7 +39,7 @@ class ReleaseGithubTests(unittest.TestCase):
         self.notes = self.base / "release-notes.md"
         self.log = self.base / "gh.log"
 
-    def run_notes(self, tag: str, repo: Path = None, runner_temp: str = None, path: str = None):
+    def run_notes(self, tag: str, repo: Optional[Path] = None, runner_temp: Optional[str] = None, path: Optional[str] = None) -> subprocess.CompletedProcess:
         environment = step_environment(ACTION, "notes.sh", {"tag": tag})
         runner = {"RUNNER_TEMP": str(self.base) if runner_temp is None else runner_temp, "GITHUB_OUTPUT": str(self.output)}
         return run_script(NOTES, repo or self.repo, {**environment, **runner}, path=path)
