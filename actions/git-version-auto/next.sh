@@ -70,8 +70,13 @@ for commit in $commits; do
             elif any(. == "semver:none") then 0
             else 2 end] | max // empty') ||
         fail "cannot read the pull request of commit $commit"
-    # A commit pushed without a pull request counts as one labelled semver:none.
-    if [ -n "$commit_level" ] && [ "$commit_level" -gt "$level" ]; then
+    # A commit with no merged pull request counts as one labelled semver:none. The line names it,
+    # so that a skip can be traced to a commit GitHub listed no pull request for.
+    if [ -z "$commit_level" ]; then
+        echo "Commit $commit has no merged pull request, so it counts as semver:none."
+        continue
+    fi
+    if [ "$commit_level" -gt "$level" ]; then
         level=$commit_level
     fi
 done

@@ -75,10 +75,11 @@ class GitVersionAutoTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs(self.output), {"version": version, "tag": f"v{version}", "skip": "false"})
 
-    def assert_skipped(self) -> None:
+    def assert_skipped(self) -> subprocess.CompletedProcess:
         result = self.run_next()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs(self.output), {"skip": "true"})
+        return result
 
     def assert_refused(self, result, message: str) -> None:
         self.assertNotEqual(result.returncode, 0, result.stdout)
@@ -159,7 +160,8 @@ class GitVersionAutoTests(unittest.TestCase):
 
     def test_commits_without_a_pull_request_alone_are_skipped(self) -> None:
         commit(self.repo, "pushed directly")
-        self.assert_skipped()
+        head = git(self.repo, "rev-parse", "HEAD")
+        self.assertIn(f"Commit {head} has no merged pull request", self.assert_skipped().stdout)
 
     def test_pull_request_that_was_not_merged_does_not_count(self) -> None:
         self.merged("docs", "semver:none")
