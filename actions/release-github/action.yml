@@ -1,5 +1,7 @@
 name: Create a GitHub release
-description: Create the GitHub release for a tag, with notes written from the commits since the previous version tag or given in a file
+description: >-
+  Create the GitHub release for a tag, with notes written from the changelog entries or the commits since the
+  previous version tag, or given in a file
 
 inputs:
   tag:
@@ -9,7 +11,12 @@ inputs:
     description: Token that may create a release in the repository (contents write)
     required: true
   notes-file:
-    description: Path of a notes file the caller wrote; empty to write the notes from the commits
+    description: Path of a notes file the caller wrote; empty to write the notes from the changelog or the commits
+    default: ''
+  changelog:
+    description: >-
+      Path, from the repository root, of a changelog whose entries added since the previous version tag become the
+      notes; empty to write them from the commits, and not read when notes-file is given
     default: ''
   assets:
     description: Files to attach to the release, one path per line as written; wildcards are not expanded
@@ -24,6 +31,7 @@ runs:
       shell: sh
       env:
         TAG: ${{ inputs.tag }}
+        CHANGELOG: ${{ inputs.changelog }}
       run: sh "$GITHUB_ACTION_PATH/notes.sh"
 
     - name: Create the release

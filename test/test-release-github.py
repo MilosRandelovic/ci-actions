@@ -39,8 +39,8 @@ class ReleaseGithubTests(unittest.TestCase):
         self.notes = self.base / "release-notes.md"
         self.log = self.base / "gh.log"
 
-    def run_notes(self, tag: str, repo: Optional[Path] = None, runner_temp: Optional[str] = None, path: Optional[str] = None) -> subprocess.CompletedProcess:
-        environment = step_environment(ACTION, "notes.sh", {"tag": tag})
+    def run_notes(self, tag: str, repo: Optional[Path] = None, runner_temp: Optional[str] = None, path: Optional[str] = None, changelog: str = "") -> subprocess.CompletedProcess:
+        environment = step_environment(ACTION, "notes.sh", {"tag": tag, "changelog": changelog})
         runner = {"RUNNER_TEMP": str(self.base) if runner_temp is None else runner_temp, "GITHUB_OUTPUT": str(self.output)}
         return run_script(NOTES, repo or self.repo, {**environment, **runner}, path=path)
 
@@ -168,6 +168,38 @@ class ReleaseGithubTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "")
         self.assertEqual(self.notes.read_text(encoding="utf-8"), "")
+
+    def write_changelog(self, text: str) -> None:
+        (self.repo / "CHANGELOG.md").write_text(text, encoding="utf-8")
+        git(self.repo, "add", "CHANGELOG.md")
+        git(self.repo, "commit", "--quiet", "--message", "Change the changelog")
+
+    def changelog_notes(self, tag: str) -> str:
+        result = self.run_notes(tag, changelog="CHANGELOG.md")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(outputs(self.output), {"notes-file": str(self.notes)})
+        return self.notes.read_text(encoding="utf-8")
+
+    def test_changelog_notes_are_the_entries_added_since_the_previous_tag(self) -> None:
+        self.write_changelog("# Changelog\n\nThe intro.\n\n## 2026-01-01\n\n- Released.\n- Moved.\n")
+        git(self.repo, "tag", "v1.0.0")
+        self.write_changelog("# Changelog\n\nA new intro.\n\n## 2026-01-03\n\n- Newest \\n & `code`.\n  - Its detail.\n\n## 2026-01-02\n\n- Moved.\n- Older.\n\n## 2026-01-01\n\n- Released.\n")
+        self.assertEqual(self.changelog_notes("v1.1.0"), "- Newest \\n & `code`.\n  - Its detail.\n- Older.\n")
+
+    def test_changelog_the_previous_tag_does_not_have_is_all_new(self) -> None:
+        git(self.repo, "tag", "v1.0.0")
+        self.write_changelog("# Changelog\n\n## 2026-01-01\n\n- First entry.\n")
+        self.assertEqual(self.changelog_notes("v1.1.0"), "- First entry.\n")
+
+    def test_changelog_with_no_new_entry_leaves_the_notes_to_the_commits(self) -> None:
+        self.write_changelog("# Changelog\n\n## 2026-01-01\n\n- Released.\n")
+        git(self.repo, "tag", "v1.0.0")
+        commit(self.repo, "second")
+        self.changelog_notes("v1.0.1")
+        self.assertEqual(self.subjects(), ["- second"])
+
+    def test_missing_changelog_is_refused(self) -> None:
+        self.assert_notes_refused(self.run_notes("v1.0.0", changelog="absent.md"), "the changelog absent.md does not exist")
 
     def test_empty_runner_temp_is_refused(self) -> None:
         self.assert_notes_refused(self.run_notes("v1.0.0", runner_temp=""), "RUNNER_TEMP is empty")

@@ -2,6 +2,10 @@
 
 Grouped by the day each pull request was opened, in New Zealand time, newest first; only changes a workflow that uses the actions would notice ([AGENTS.md, Release](AGENTS.md#release)).
 
+## 2026-12-29
+
+- `release-github` takes `changelog`, the path of a changelog whose entries added since the previous version tag become the release's notes.
+
 ## 2026-12-11
 
 - First version: `setup-go`, `setup-python`, `setup-node`, `setup-flutter`, `setup-shellcheck`, `git-version-check`, `git-version-auto`, `git-version-tag`, `release-github` and `homebrew-tap-pr`.
