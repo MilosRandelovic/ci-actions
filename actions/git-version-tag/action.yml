@@ -1,0 +1,16 @@
+name: Tag the version
+description: Create a lightweight tag on the checked-out commit and push it, never moving a tag that exists
+
+inputs:
+  tag:
+    description: Tag to create, such as v1.2.3
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Create and push the tag
+      shell: sh
+      env:
+        TAG: ${{ inputs.tag }}
+      run: sh "$GITHUB_ACTION_PATH/tag.sh"

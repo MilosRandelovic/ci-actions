@@ -1,0 +1,25 @@
+name: Set up Flutter
+description: Install the Flutter SDK a project pins in .fvmrc with its cache and fetch the package dependencies at their locked versions
+
+runs:
+  using: composite
+  steps:
+    - name: Read the Flutter version
+      id: version
+      shell: sh
+      run: sh "$GITHUB_ACTION_PATH/read-version.sh"
+
+    - name: Install Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ steps.version.outputs.version }}
+        channel: stable
+        cache: true
+
+    - name: Print the Flutter version
+      shell: sh
+      run: flutter --version
+
+    - name: Fetch dependencies at their locked versions
+      shell: sh
+      run: flutter pub get --enforce-lockfile

@@ -1,0 +1,40 @@
+name: Open a Homebrew tap pull request
+description: Open the pull request that carries a formula or cask update for a release into the tap
+
+inputs:
+  token:
+    description: Token that may push a branch and open a pull request in the tap repository
+    required: true
+  tag:
+    description: Release tag the update is for, such as v1.2.3
+    required: true
+  kind:
+    description: What the tap carries ('formula' or 'cask')
+    default: formula
+  path:
+    description: Directory of the tap checkout whose changes go into the pull request
+    default: .
+  body:
+    description: Pull request body; a one-line default when empty
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Check the tag and the kind
+      shell: sh
+      env:
+        TAG: ${{ inputs.tag }}
+        KIND: ${{ inputs.kind }}
+      run: sh "$GITHUB_ACTION_PATH/check-inputs.sh"
+
+    - name: Open the pull request
+      uses: peter-evans/create-pull-request@v8
+      with:
+        token: ${{ inputs.token }}
+        path: ${{ inputs.path }}
+        commit-message: Update Homebrew ${{ inputs.kind }} for release ${{ inputs.tag }}
+        title: Update Homebrew ${{ inputs.kind }} for release ${{ inputs.tag }}
+        body: ${{ inputs.body != '' && inputs.body || format('Automated update of the Homebrew {0} for release {1}.', inputs.kind, inputs.tag) }}
+        branch: release/update_${{ inputs.kind }}_${{ inputs.tag }}
+        delete-branch: true

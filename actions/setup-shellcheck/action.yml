@@ -1,0 +1,9 @@
+name: Set up shellcheck
+description: Make shellcheck available on the runner or in the job's container, installing it only when it is missing
+
+runs:
+  using: composite
+  steps:
+    - name: Install shellcheck when it is missing
+      shell: sh
+      run: sh "$GITHUB_ACTION_PATH/install.sh"

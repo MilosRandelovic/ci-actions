@@ -1,0 +1,20 @@
+# Validate a uv project on a pull request.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Runs on the action's default Python whatever the project's .python-version says; a project that needs another passes python-version.
+      - uses: MilosRandelovic/ci-actions/actions/setup-python@main
+        with:
+          groups: dev
+      - run: uv run pytest

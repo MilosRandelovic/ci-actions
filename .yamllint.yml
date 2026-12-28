@@ -1,0 +1,12 @@
+extends: default
+
+ignore: |
+  .venv/
+  .personal/
+
+rules:
+  document-start: disable
+  line-length:
+    max: 160
+  truthy:
+    check-keys: false

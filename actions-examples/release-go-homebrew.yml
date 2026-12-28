@@ -1,0 +1,58 @@
+# Release a Go program on a merge to main: check the version, create the GitHub release, which
+# creates the tag, and open the formula update in the tap this repository also holds. A merge that
+# did not bump the version finds its tag and releases nothing, so the merge of the formula update
+# this workflow opens builds and stops there. The tests are not run again here; the pull request's
+# CI ran them on this tree. A failure before the release leaves no tag, so a re-run starts again. If
+# a step after the release fails, a re-run finds the tag and skips the rest: finish that by hand.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: MilosRandelovic/ci-actions/actions/setup-go@main
+
+      - run: make build
+
+      - name: Check the version
+        id: version
+        uses: MilosRandelovic/ci-actions/actions/git-version-check@main
+        with:
+          # version-command must print the version alone; the filter keeps the last word, for a program
+          # that prints its name first. If the program fails, the version is empty and the check fails
+          # the step.
+          version-command: ./program --version | awk '{print $NF}'
+          existing-tag: report
+          changelog: CHANGELOG.md
+
+      - uses: MilosRandelovic/ci-actions/actions/release-github@main
+        if: steps.version.outputs.exists == 'false'
+        with:
+          tag: ${{ steps.version.outputs.tag }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Point the formula at the release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: ./scripts/update-formula.sh "$TAG"
+
+      # The pull request carries every changed and untracked file of the checkout, so git must ignore
+      # what the build writes.
+      - uses: MilosRandelovic/ci-actions/actions/homebrew-tap-pr@main
+        if: steps.version.outputs.exists == 'false'
+        with:
+          token: ${{ secrets.TAP_PAT }}
+          tag: ${{ steps.version.outputs.tag }}
+          kind: formula
