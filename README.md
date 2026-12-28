@@ -89,8 +89,8 @@ Does nothing when shellcheck is already on the PATH. Otherwise it installs with 
 - id: version
   uses: MilosRandelovic/ci-actions/actions/git-version-check@main
   with:
-    version-file: scripts/common.sh
-    version-pattern: '^SHORT_VERSION="(.*)"$'
+    version-file: pyproject.toml
+    version-pattern: '^version = "(.*)"$'
 ```
 
 Inputs: `version-file`, `version-pattern`, `version-command`, `existing-tag`, `changelog`.
