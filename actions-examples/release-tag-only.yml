@@ -20,8 +20,7 @@ jobs:
         id: version
         uses: MilosRandelovic/ci-actions/actions/git-version-check@main
         with:
-          version-file: pyproject.toml
-          version-pattern: '^version = "(.*)"$'
+          version-command: jq -r .version package.json
           existing-tag: report
 
       - uses: MilosRandelovic/ci-actions/actions/git-version-tag@main

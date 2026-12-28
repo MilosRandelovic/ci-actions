@@ -14,9 +14,6 @@ inputs:
   path:
     description: Directory of the tap checkout whose changes go into the pull request
     default: .
-  body:
-    description: Pull request body; a one-line default when empty
-    default: ''
 
 runs:
   using: composite
@@ -35,6 +32,6 @@ runs:
         path: ${{ inputs.path }}
         commit-message: Update Homebrew ${{ inputs.kind }} for release ${{ inputs.tag }}
         title: Update Homebrew ${{ inputs.kind }} for release ${{ inputs.tag }}
-        body: ${{ inputs.body != '' && inputs.body || format('Automated update of the Homebrew {0} for release {1}.', inputs.kind, inputs.tag) }}
+        body: Automated update of the Homebrew ${{ inputs.kind }} for release ${{ inputs.tag }}.
         branch: release/update_${{ inputs.kind }}_${{ inputs.tag }}
         delete-branch: true

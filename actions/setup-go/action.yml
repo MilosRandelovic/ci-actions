@@ -1,19 +1,13 @@
 name: Set up Go
 description: Install Go at the version the module declares and download its dependencies
 
-inputs:
-  go-version:
-    description: Go version to install; when empty the version comes from go.mod
-    default: ''
-
 runs:
   using: composite
   steps:
     - name: Install Go
       uses: actions/setup-go@v7
       with:
-        go-version: ${{ inputs.go-version }}
-        go-version-file: ${{ inputs.go-version == '' && 'go.mod' || '' }}
+        go-version-file: go.mod
         cache-dependency-path: go.sum
 
     - name: Download dependencies

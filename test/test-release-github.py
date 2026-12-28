@@ -4,9 +4,8 @@
 notes.sh runs in scratch git repositories, with the test's own directory as the runner's temporary
 one; release.sh gets a stand-in gh that records its arguments.
 
-Not proved here: that the action's ``notes-file`` input reaches release.sh as NOTES_FILE and skips
-notes.sh, or that the path notes.sh outputs reaches release.sh, each of which is written in
-action.yml as an expression only a workflow run evaluates.
+Not proved here: that the path notes.sh outputs reaches release.sh, which is written in action.yml as
+an expression only a workflow run evaluates.
 """
 
 from __future__ import annotations

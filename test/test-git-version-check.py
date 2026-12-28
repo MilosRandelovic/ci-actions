@@ -12,14 +12,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import commit, git, new_repository, outputs, run_script, step_environment  # noqa: E402
 
 ACTION = "git-version-check"
 SCRIPT = f"actions/{ACTION}/check.sh"
-FROM_FILE = {"version-file": "common.sh", "version-pattern": '^SHORT_VERSION="(.*)"$'}
+COMMAND = {"version-command": "cat VERSION"}
 
 
 class GitVersionCheckTests(unittest.TestCase):
@@ -28,7 +28,7 @@ class GitVersionCheckTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.base = Path(self.temporary.name)
         self.repo = new_repository(self.base / "repo")
-        (self.repo / "common.sh").write_text('NAME="thing"\nSHORT_VERSION="1.4.2"\n', encoding="utf-8")
+        (self.repo / "VERSION").write_text("1.4.2\n", encoding="utf-8")
         commit(self.repo, "first")
         self.output = self.base / "output"
         self.output.write_text("", encoding="utf-8")
@@ -37,8 +37,8 @@ class GitVersionCheckTests(unittest.TestCase):
         environment = step_environment(ACTION, "check.sh", inputs)
         return run_script(SCRIPT, self.repo, {**environment, "GITHUB_OUTPUT": str(self.output)})
 
-    def from_file(self, **more: str) -> subprocess.CompletedProcess:
-        return self.check({**FROM_FILE, **{key.replace("_", "-"): value for key, value in more.items()}})
+    def check_version(self, existing_tag: Optional[str] = None) -> subprocess.CompletedProcess:
+        return self.check(COMMAND if existing_tag is None else {**COMMAND, "existing-tag": existing_tag})
 
     def assert_fails(self, result: subprocess.CompletedProcess, message: str) -> None:
         self.assertNotEqual(result.returncode, 0, result.stdout)
@@ -46,35 +46,23 @@ class GitVersionCheckTests(unittest.TestCase):
         self.assertIn(message, result.stderr)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "")
 
-    def test_version_from_a_file_gives_the_version_and_its_tag(self) -> None:
-        result = self.from_file()
+    def test_command_gives_the_tag_of_the_version_it_prints(self) -> None:
+        result = self.check_version()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(outputs(self.output), {"version": "1.4.2", "tag": "v1.4.2", "exists": "false"})
+        self.assertEqual(outputs(self.output), {"tag": "v1.4.2", "exists": "false"})
 
-    def test_pattern_may_hold_a_slash(self) -> None:
-        (self.repo / "meta.txt").write_text("release/version: 2.0.1\n", encoding="utf-8")
-        result = self.check({"version-file": "meta.txt", "version-pattern": "^release/version: (.*)$"})
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(outputs(self.output)["version"], "2.0.1")
-
-    def test_first_of_two_matching_lines_is_the_version(self) -> None:
-        (self.repo / "two.txt").write_text("version: 3.0.0\nversion: 2.0.0\n", encoding="utf-8")
-        result = self.check({"version-file": "two.txt", "version-pattern": "^version: (.*)$"})
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(outputs(self.output), {"version": "3.0.0", "tag": "v3.0.0", "exists": "false"})
-
-    def test_version_from_a_command(self) -> None:
+    def test_version_may_carry_a_suffix(self) -> None:
         result = self.check({"version-command": "echo 3.1.0-beta.1"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs(self.output)["tag"], "v3.1.0-beta.1")
 
     def test_existing_tag_fails_by_default(self) -> None:
         git(self.repo, "tag", "v1.4.2")
-        self.assert_fails(self.from_file(), "Tag v1.4.2 already exists. A change that is to be released needs a new version")
+        self.assert_fails(self.check_version(), "Tag v1.4.2 already exists. A change that is to be released needs a new version")
 
     def test_existing_tag_is_reported_when_asked(self) -> None:
         git(self.repo, "tag", "v1.4.2")
-        result = self.from_file(existing_tag="report")
+        result = self.check_version(existing_tag="report")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs(self.output)["exists"], "true")
 
@@ -83,11 +71,11 @@ class GitVersionCheckTests(unittest.TestCase):
         git(self.base, "clone", "--quiet", "--bare", str(self.repo), str(origin))
         git(origin, "tag", "v1.4.2")
         git(self.repo, "remote", "add", "origin", str(origin))
-        self.assert_fails(self.from_file(), "Tag v1.4.2 already exists")
+        self.assert_fails(self.check_version(), "Tag v1.4.2 already exists")
 
     def test_unreachable_origin_fails(self) -> None:
         git(self.repo, "remote", "add", "origin", str(self.base / "nowhere.git"))
-        self.assert_fails(self.from_file(), "cannot fetch tags from origin")
+        self.assert_fails(self.check_version(), "cannot fetch tags from origin")
 
     def test_directory_outside_a_repository_is_refused(self) -> None:
         plain = self.base / "plain"
@@ -104,52 +92,10 @@ class GitVersionCheckTests(unittest.TestCase):
         commit(self.repo, "second")
         git(self.repo, "tag", "v0.9.0")
         git(self.repo, "remote", "add", "origin", str(origin))
-        self.assert_fails(self.from_file(), "cannot fetch tags from origin; it is unreachable, or a tag here points elsewhere than its tag there")
+        self.assert_fails(self.check_version(), "cannot fetch tags from origin; it is unreachable, or a tag here points elsewhere than its tag there")
 
-    def test_changelog_with_the_bare_heading_passes(self) -> None:
-        (self.repo / "CHANGELOG.md").write_text("# Changelog\n\n## [1.4.2]\n\n- A change\n", encoding="utf-8")
-        self.assertEqual(self.from_file(changelog="CHANGELOG.md").returncode, 0)
-
-    def test_changelog_heading_followed_by_a_date_passes(self) -> None:
-        (self.repo / "CHANGELOG.md").write_text("# Changelog\n\n## [1.4.2] - 2026-01-31\n", encoding="utf-8")
-        self.assertEqual(self.from_file(changelog="CHANGELOG.md").returncode, 0)
-
-    def test_changelog_without_the_section_fails(self) -> None:
-        (self.repo / "CHANGELOG.md").write_text("# Changelog\n\n## [1.4.1]\n", encoding="utf-8")
-        self.assert_fails(self.from_file(changelog="CHANGELOG.md"), "CHANGELOG.md has no '## [1.4.2]' section.")
-
-    def test_changelog_heading_that_only_contains_the_version_fails(self) -> None:
-        (self.repo / "CHANGELOG.md").write_text("## [1.4.2]rc\n### ## [1.4.2]\nSee ## [1.4.2] below\n", encoding="utf-8")
-        self.assert_fails(self.from_file(changelog="CHANGELOG.md"), "CHANGELOG.md has no '## [1.4.2]' section.")
-
-    def test_missing_changelog_fails(self) -> None:
-        self.assert_fails(self.from_file(changelog="CHANGELOG.md"), "changelog CHANGELOG.md does not exist")
-
-    def test_command_with_a_file_is_refused(self) -> None:
-        self.assert_fails(self.check({"version-command": "echo 1.0.0", "version-file": "common.sh"}), "not both")
-
-    def test_command_with_a_pattern_alone_is_refused(self) -> None:
-        self.assert_fails(self.check({"version-command": "echo 1.0.0", "version-pattern": "(.*)"}), "not both")
-
-    def test_no_source_is_refused(self) -> None:
-        self.assert_fails(self.check({}), "give version-command, or version-file with version-pattern")
-
-    def test_file_without_a_pattern_is_refused(self) -> None:
-        self.assert_fails(self.check({"version-file": "common.sh"}), "version-file needs version-pattern")
-
-    def test_missing_file_is_refused(self) -> None:
-        self.assert_fails(self.check({"version-file": "absent.sh", "version-pattern": "(.*)"}), "version-file absent.sh does not exist")
-
-    def test_pattern_matching_nothing_is_refused(self) -> None:
-        self.assert_fails(self.check({"version-file": "common.sh", "version-pattern": '^LONG_VERSION="(.*)"$'}), "version-pattern matched nothing in common.sh")
-
-    def test_pattern_capturing_nothing_is_refused(self) -> None:
-        (self.repo / "empty.sh").write_text('SHORT_VERSION=""\n', encoding="utf-8")
-        result = self.check({"version-file": "empty.sh", "version-pattern": '^SHORT_VERSION="(.*)"$'})
-        self.assert_fails(result, "matched a line in empty.sh and captured no version from it")
-
-    def test_pattern_without_a_capture_group_is_refused(self) -> None:
-        self.assert_fails(self.check({"version-file": "common.sh", "version-pattern": "^SHORT_VERSION=.*$"}), "it needs one capture group around the version")
+    def test_no_command_is_refused(self) -> None:
+        self.assert_fails(self.check({}), "version-command is empty")
 
     def test_failing_command_is_refused(self) -> None:
         self.assert_fails(self.check({"version-command": "exit 3"}), "version-command failed")
@@ -169,7 +115,7 @@ class GitVersionCheckTests(unittest.TestCase):
         self.assert_fails(self.check({"version-command": "echo program 1.2"}), "is not a version of the form 1.2.3")
 
     def test_unknown_existing_tag_value_is_refused(self) -> None:
-        self.assert_fails(self.from_file(existing_tag="skip"), "it must be 'fail' or 'report'")
+        self.assert_fails(self.check_version(existing_tag="skip"), "it must be 'fail' or 'report'")
 
     def test_help_prints_the_header_and_reads_nothing(self) -> None:
         result = run_script(SCRIPT, self.repo, {"GITHUB_OUTPUT": str(self.output)}, arguments=["--help"])
