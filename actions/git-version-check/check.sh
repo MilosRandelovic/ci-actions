@@ -2,9 +2,9 @@
 # Read the version a repository declares, derive its tag and say whether that tag already exists.
 #
 # A repository declares its version in a file or only in its built program, so the version is read
-# either by a pattern or from a command, and what an existing tag means is an explicit input: a
-# pull-request check fails on it, a release workflow may only want to know. POSIX sh, because it also
-# runs in job containers that have no bash; CI runs it under dash.
+# either by a pattern or from a command, and what an existing tag means is an explicit input; the
+# git-version-check section of the README says which value suits which workflow. POSIX sh, because
+# it also runs in job containers that have no bash; CI runs it under dash.
 #
 # Usage: check.sh
 # Reads from the environment:
