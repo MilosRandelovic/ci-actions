@@ -112,7 +112,10 @@ class GitVersionCheckTests(unittest.TestCase):
         self.assert_fails(self.check({"version-command": "echo v1.2.3"}), "'v1.2.3' is not a version of the form 1.2.3")
 
     def test_value_that_is_not_a_version_is_refused(self) -> None:
-        self.assert_fails(self.check({"version-command": "echo program 1.2"}), "is not a version of the form 1.2.3")
+        # The second is what a program that fails ahead of a pipe leaves: no output and a passing command.
+        for command in ("echo 1.2", "false | cat"):
+            with self.subTest(command=command):
+                self.assert_fails(self.check({"version-command": command}), "is not a version of the form 1.2.3")
 
     def test_unknown_existing_tag_value_is_refused(self) -> None:
         self.assert_fails(self.check_version(existing_tag="skip"), "it must be 'fail' or 'report'")
