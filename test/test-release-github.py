@@ -39,8 +39,9 @@ class ReleaseGithubTests(unittest.TestCase):
         self.notes = self.base / "release-notes.md"
         self.log = self.base / "gh.log"
 
-    def run_notes(self, tag: str, repo: Optional[Path] = None, runner_temp: Optional[str] = None, path: Optional[str] = None, changelog: str = "") -> subprocess.CompletedProcess:
-        environment = step_environment(ACTION, "notes.sh", {"tag": tag, "changelog": changelog})
+    def run_notes(self, tag: str, repo: Optional[Path] = None, runner_temp: Optional[str] = None, path: Optional[str] = None, changelog: Optional[str] = None) -> subprocess.CompletedProcess:
+        inputs = {"tag": tag} if changelog is None else {"tag": tag, "changelog": changelog}
+        environment = step_environment(ACTION, "notes.sh", inputs)
         runner = {"RUNNER_TEMP": str(self.base) if runner_temp is None else runner_temp, "GITHUB_OUTPUT": str(self.output)}
         return run_script(NOTES, repo or self.repo, {**environment, **runner}, path=path)
 
