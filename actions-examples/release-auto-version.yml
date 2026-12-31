@@ -3,7 +3,8 @@
 # holds the rule for each label; when nothing merged since the latest tag asks for a release,
 # nothing is released. One run releases at a time; a merge that arrives while another run waits
 # replaces that waiting run, and a run releases every merge since the latest tag up to its own
-# commit as one version. The first tag, such as v0.1.0, is created by hand.
+# commit as one version, with the changelog entries added since that tag as its notes. The first tag,
+# such as v0.1.0, is created by hand.
 name: Release
 
 on:
@@ -43,3 +44,4 @@ jobs:
         with:
           tag: ${{ steps.version.outputs.tag }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          changelog: CHANGELOG.md

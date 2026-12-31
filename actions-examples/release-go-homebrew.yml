@@ -34,13 +34,13 @@ jobs:
           # the step.
           version-command: ./program --version | awk '{print $NF}'
           existing-tag: report
-          changelog: CHANGELOG.md
 
       - uses: MilosRandelovic/ci-actions/actions/release-github@main
         if: steps.version.outputs.exists == 'false'
         with:
           tag: ${{ steps.version.outputs.tag }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          changelog: CHANGELOG.md
 
       - name: Point the formula at the release
         if: steps.version.outputs.exists == 'false'
