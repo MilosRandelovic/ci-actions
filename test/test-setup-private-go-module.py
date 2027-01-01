@@ -64,7 +64,7 @@ class SetupPrivateGoModuleTests(unittest.TestCase):
         self.assertFalse(self.settings.exists())
         self.assertEqual(self.job_variables.read_text(encoding="utf-8"), "")
 
-    def test_the_module_is_fetched_over_ssh_with_the_key_and_no_other_repository_is(self) -> None:
+    def test_the_module_is_fetched_over_ssh_with_the_key_and_a_repository_whose_name_starts_differently_is_not(self) -> None:
         result = self.configure({"module": MODULE, "deploy-key": KEY})
         self.assertEqual(result.returncode, 0, result.stderr)
         arguments = self.fetch(f"https://{MODULE}")

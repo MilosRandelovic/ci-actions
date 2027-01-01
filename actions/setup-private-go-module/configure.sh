@@ -2,10 +2,12 @@
 # Let the job's Go commands download one private module from GitHub with a deploy key.
 #
 # Go fetches a private module with git over HTTPS, and a deploy key works over SSH alone, so git is
-# told to fetch this one repository over SSH with the key, and Go is told not to ask the public
-# proxy or checksum database for it. The files are named to ssh by their full path, because in a job
-# container ssh looks in the home directory of the account and not in the one HOME names. POSIX sh,
-# because it also runs in job containers that have no bash; CI runs it under dash.
+# told to fetch the module's repository over SSH with the key, and Go is told not to ask the public
+# proxy or checksum database for it. The key and the file holding GitHub's host key are named to ssh
+# by their full path, because in a job container ssh looks in the home directory of the account and
+# not in the one HOME names. Git uses both for its other SSH connections in the job too, and fetches
+# any repository whose address starts with the module's the same way. POSIX sh, because it also runs
+# in job containers that have no bash; CI runs it under dash.
 #
 # Usage: configure.sh
 # Reads from the environment:
