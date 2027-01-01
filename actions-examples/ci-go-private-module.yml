@@ -1,0 +1,24 @@
+# Validate a Go module that uses a private one. The step that allows reading the private module comes
+# before setup-go, which downloads the dependencies.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: MilosRandelovic/ci-actions/actions/setup-private-go-module@main
+        with:
+          module: github.com/example/private-module
+          deploy-key: ${{ secrets.PRIVATE_MODULE_KEY }}
+      - uses: MilosRandelovic/ci-actions/actions/setup-go@main
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...

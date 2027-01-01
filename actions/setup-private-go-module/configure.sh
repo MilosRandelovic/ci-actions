@@ -1,0 +1,50 @@
+#!/bin/sh
+# Let the job's Go commands download one private module from GitHub with a deploy key.
+#
+# Go fetches a private module with git over HTTPS, and a deploy key works over SSH alone, so git is
+# told to fetch this one repository over SSH with the key, and Go is told not to ask the public
+# proxy or checksum database for it. The files are named to ssh by their full path, because in a job
+# container ssh looks in the home directory of the account and not in the one HOME names. POSIX sh,
+# because it also runs in job containers that have no bash; CI runs it under dash.
+#
+# Usage: configure.sh
+# Reads from the environment:
+#   MODULE      path of the module's repository, github.com/<owner>/<repository>
+#   DEPLOY_KEY  private half of a deploy key that may read that repository
+#   GITHUB_ENV  file the variables for the job's later steps are written to
+# Options: --help  print this header
+
+set -eu
+
+if [ "${1:-}" = "--help" ]; then
+    sed -n '2,/^$/s/^# \{0,1\}//p' "$0"
+    exit 0
+fi
+
+fail() {
+    echo "::error::$1" >&2
+    exit 1
+}
+
+# A pattern and not grep, which would accept a value whose first line alone is of the form.
+case "${MODULE:-}" in
+    *[!A-Za-z0-9._/-]* | github.com//* | github.com/*/ | github.com/*/*/*) form=wrong ;;
+    github.com/*/*) form=right ;;
+    *) form=wrong ;;
+esac
+[ "$form" = right ] || fail "module is '${MODULE:-}'; it must be of the form github.com/<owner>/<repository>"
+[ -n "${DEPLOY_KEY:-}" ] || fail "deploy-key is empty; is the secret set in this repository, and may this run read it?"
+
+umask 077
+mkdir -p "$HOME/.ssh"
+key="$HOME/.ssh/private-go-module"
+hosts="$HOME/.ssh/private-go-module-hosts"
+printf '%s\n' "$DEPLOY_KEY" >"$key"
+# GitHub's own key, from https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$hosts"
+
+# ssh takes what it is given for the hosts as a list of files with spaces between them, so that path has
+# quotes of its own for ssh inside those for the shell.
+git config --global core.sshCommand "ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='\"$hosts\"'"
+git config --global "url.git@github.com:${MODULE#github.com/}.insteadOf" "https://$MODULE"
+echo "GOPRIVATE=$MODULE" >>"$GITHUB_ENV"
