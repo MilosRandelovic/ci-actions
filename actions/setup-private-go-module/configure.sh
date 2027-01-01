@@ -6,8 +6,9 @@
 # proxy or checksum database for it. The key and the file holding GitHub's host key are named to ssh
 # by their full path, because in a job container ssh looks in the home directory of the account and
 # not in the one HOME names. Git uses both for its other SSH connections in the job too, and fetches
-# any repository whose address starts with the module's the same way. POSIX sh, because it also runs
-# in job containers that have no bash; CI runs it under dash.
+# any repository whose address starts with the module's the same way. Needs git, and ssh when the
+# module is downloaded; a hosted runner has both and a job container may not. POSIX sh, because it
+# also runs in job containers that have no bash; CI runs it under dash.
 #
 # Usage: configure.sh
 # Reads from the environment:
@@ -44,7 +45,7 @@ mkdir -p "$HOME/.ssh"
 key="$HOME/.ssh/private-go-module"
 hosts="$HOME/.ssh/private-go-module-hosts"
 printf '%s\n' "$DEPLOY_KEY" >"$key"
-# GitHub's own key, from https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+# GitHub's host key, from https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
 echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$hosts"
 
 # ssh takes what it is given for the hosts as a list of files with spaces between them, so that path has

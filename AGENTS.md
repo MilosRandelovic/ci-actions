@@ -5,14 +5,14 @@ This file applies to the entire repository. Keep it synchronised with what the a
 ## Role
 
 - Shared composite GitHub Actions for Miloš's personal repositories, referenced as `MilosRandelovic/ci-actions/actions/<name>@main`. A consumer, or consuming repository, is one of those repositories whose workflows use the actions or are to move to them.
-- The repository is public because a private repository's actions cannot be used from a public one, and several consumers are public. Nothing here may hold a secret, a private hostname or a detail of a private repository; a caller passes its own token as an input.
-- Scope is toolchain setup and the version, tag and release steps of a release workflow. Build, lint and test steps stay in each consuming repository, because what a repository validates is its own contract (its `AGENTS.md` Validation block) and a shared job would hide it.
+- The repository is public because a private repository's actions cannot be used from a public one, and several consumers are public. Nothing here may hold a secret, a private hostname or a detail of a private repository; a caller passes its own token or key as an input.
+- Scope is toolchain setup, access to a private Go module, and the version, tag and release steps of a release workflow. Build, lint and test steps stay in each consuming repository, because what a repository validates is its own contract (its `AGENTS.md` Validation block) and a shared job would hide it.
 
 ## Architecture
 
 - One directory per action under `actions/`, holding `action.yml` and any script it runs. Every action is a composite action. The one file beside the directories, `actions/version-form`, is under Contracts and fixtures.
 - Logic longer than a line lives in a POSIX `sh` script beside the `action.yml`, run as `sh "$GITHUB_ACTION_PATH/<script>"`, because a script can be run by a test and linted by shellcheck and an inline command cannot. The scripts are `sh`, not bash, because they also run in job containers that have no bash.
-- A script reads its inputs from the environment and writes its outputs to `GITHUB_OUTPUT`. It reports a refusal as a `::error::` line on stderr and exits non-zero before it has written any output.
+- A script reads its inputs from the environment and writes its outputs to `GITHUB_OUTPUT`, and a variable for the job's later steps to `GITHUB_ENV`. It reports a refusal as a `::error::` line on stderr and exits non-zero before it has written any output.
 - `actions-examples/` holds complete workflows that use the actions. They are documentation and are not run here, but they are copied into consumers, so the validator holds their steps to the same step rules as the actions'.
 
 ## Conventions
@@ -49,12 +49,12 @@ This file applies to the entire repository. Keep it synchronised with what the a
 ## Tests
 
 - Tests are standard-library `unittest` modules named `test-*.py`; validators are named `validate-*.py`; `test/run-all.py` discovers both.
-- A script test runs the script in a scratch directory, a git repository where the script uses git, never against a real remote.
+- A script test runs the script in a scratch directory, a git repository where the script works on one, never against a real remote.
   - `git`, `jq` and the POSIX tools are the machine's own, which Known exposures accounts for.
   - The cases that show `next.sh` or `notes.sh` stopping when git cannot list the tags, or `notes.sh` when `git log` fails, put a `git` in front that fails that one subcommand and is the machine's own for the rest.
   - A git failure a case can produce with a real repository or remote, such as an unreachable `origin`, uses the real git.
   - A guard that only a damaged repository reaches, such as `check.sh`'s on a tag lookup that fails for another reason than a missing tag, has no case, which Miloš chose on 2026-12-26.
-- The cases of `configure.sh` fetch with the machine's own git through a stand-in `ssh` that records its arguments, and allow git no other protocol, so none reaches GitHub. That Go fetches a private module through git's settings, and that GitHub accepts the key, is shown only by a workflow that uses the action.
+- The cases of `configure.sh` fetch with the machine's own git through a stand-in `ssh` that records its arguments, and allow git no other protocol, so none reaches GitHub. They run outside a git repository, because there a lost `--global` fails and inside one it could pass. That Go fetches a private module through git's settings, and that GitHub accepts the key, is shown only by a workflow that uses the action.
 - The other tools a script would change something with, or whose presence it decides on, are stand-ins: `gh`, `uv` and the package installers record their arguments, `gh` also answers `next.sh`'s lookup of a commit's pull requests with the JSON a case stored for that commit, and for the installer script `sudo` records its arguments, `shellcheck` only has to exist and `id` prints the user a case asks for. That script's `PATH` holds the stand-ins alone, plus a link to the machine's `sed` in the case that prints its header.
 - Every script an action runs has a test under `test/`; nothing checks that, so only discipline holds it.
 - A script test builds the script's environment from the `env:` block of the step that runs it (`test/helpers.py`, `step_environment`), because a test that writes the variable names itself cannot see a name the action misspells.
@@ -63,7 +63,7 @@ This file applies to the entire repository. Keep it synchronised with what the a
 
 - `setup-flutter`'s `read-version.sh` needs `jq` to read `.fvmrc`. The hosted runners have `jq` and a job container may not; without it the script reports that `.fvmrc` holds no version.
 - `git-version-auto`'s `next.sh` needs `gh` and `jq` to look up and read each commit's pull requests; a hosted runner has both and a job container may not. The JSON its test cases store stands for GitHub's answer, so that GitHub answers in that shape, and that a commit merged by a pull request is listed with it, is shown only by a workflow that uses the action. A merged commit that GitHub lists no pull request for counts as `semver:none`, and the job log names each commit counted that way: when nothing else in the range asks for a release, the run releases nothing in a job that passes and the next run looks the commit up again; when something does, the release goes out at the version the other pull requests give, which can be too low, and the commit is not looked up again, because it is then behind the new tag.
-- `setup-private-go-module`'s `configure.sh` needs `git` and, when the module is downloaded, `ssh`; a hosted runner has both and a job container may not. GitHub's host key is written in the script, so when GitHub replaces that key every job that uses the action fails at the download, with ssh's message about the host key, until the script is changed.
+- `setup-private-go-module`'s `configure.sh` needs `git` and, when the module is downloaded, `ssh`; a hosted runner has both and a job container may not. GitHub's host key is written in the script, so when GitHub replaces that key every job that has to download the module fails, with ssh's message about the host key, until the script is changed.
 - `release-github`'s `release.sh` needs `gh` to create the release. The hosted runners have `gh` and a job container may not; without it the shell's own "not found" stops the step, under `set -eu`.
 - This repository's CI runs on the hosted Linux runner, where `sh` is dash and `awk`, `sed` and `wc` are the GNU or mawk builds. A local test run uses the developer's own `/bin/sh` and the BSD tools of macOS, so a pass on a Mac does not prove the runner's behaviour; a script avoids constructs that differ between the two (an empty search string in `awk`'s `index`, padded `wc` output read as text). Nothing here runs the scripts in a job container without bash, or on a macOS runner.
 - Every action that uses a third-party action (the setup actions that install a toolchain, and `homebrew-tap-pr`) relies on that action accepting the inputs passed to it, which only a workflow that uses it proves. The scripts that `setup-python`, `setup-flutter` and `homebrew-tap-pr` run beside the wrapped action are tested.

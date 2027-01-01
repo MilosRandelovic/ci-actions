@@ -1,6 +1,6 @@
 # ci-actions
 
-Shared composite GitHub Actions for Miloš's personal repositories. They cover what the repositories' workflows had each written out for themselves: setting up a toolchain at a pinned version, and the version, tag and release steps of a release workflow. Build, lint and test steps stay in each repository's own workflow.
+Shared composite GitHub Actions for Miloš's personal repositories. They cover what the repositories' workflows had each written out for themselves: setting up a toolchain at a pinned version, and the version, tag and release steps of a release workflow. They also give a job access to a private Go module. Build, lint and test steps stay in each repository's own workflow.
 
 ## Usage
 
@@ -10,7 +10,7 @@ Reference an action from a workflow step:
 - uses: MilosRandelovic/ci-actions/actions/<action-name>@main
 ```
 
-The repository is public, so public and private repositories can both use it. An action holds no secret: a caller passes its own token where one is needed.
+The repository is public, so public and private repositories can both use it. An action holds no secret: a caller passes its own token or key where one is needed.
 
 ## Available actions
 
@@ -53,7 +53,7 @@ The Go version is read from `go.mod`, and the module's dependencies are then dow
 
 Inputs: `module`, `deploy-key`.
 
-For a repository whose module requires one from a private repository, which the workflow's own token cannot read. The step goes before the first one that downloads modules, `setup-go` included. The key is a deploy key of the private repository: the public half is added there, without write access, and the private half is a secret of each repository that uses the module. `module` is the path of that repository, `github.com/<owner>/<repository>`, and not of a package in it; any other form fails the step, and so does an empty key, which is what a run that may not read the secret passes, such as one for a pull request from a fork.
+For a repository whose module requires one from a private repository, which the workflow's own token cannot read. The step goes before the first one that downloads modules, `setup-go` included. The key is a deploy key of the private repository, with no passphrase, because nothing in a job can type one: the public half is added there, without write access, and the private half is a secret of each repository that uses the module. `module` is the path of that repository, `github.com/<owner>/<repository>`, and not of a package in it; any other form fails the step, and so does an empty key, which is what a run that may not read the secret passes, such as one for a pull request from a fork.
 
 The step writes the key into the job's home directory, has git fetch that repository over SSH with it, and sets `GOPRIVATE` for the later steps, so Go asks neither the public proxy nor the checksum database for the module. It serves one private module: a second use in the same job replaces the key and `GOPRIVATE`, and git then offers the second key for both repositories. Git matches an address by its beginning, so a repository of the same owner whose name starts with the module's is fetched over SSH with the key too. Every other SSH connection git makes in the later steps also uses this key, and a known-hosts file that holds only GitHub's host key, unless the step or the repository sets an SSH command of its own.
 
@@ -203,7 +203,7 @@ uv run --locked python test/run-all.py
 shellcheck actions/*/*.sh
 ```
 
-`test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, `jq` is the machine's own, and `gh`, `uv` and the package installers are stand-ins that record what they were asked to do. The Tests section of [AGENTS.md](AGENTS.md) says what each stand-in answers and where a case departs from this.
+`test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, `jq` is the machine's own, and `gh`, `ssh`, `uv` and the package installers are stand-ins that record what they were asked to do. The Tests section of [AGENTS.md](AGENTS.md) says what each stand-in answers and where a case departs from this.
 
 Adding an action: create `actions/<name>/action.yml`, keep any logic longer than a line in a script beside it with a test under `test/`, add a row and a section here, and use it in an example.
 
