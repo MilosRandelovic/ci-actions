@@ -1,5 +1,15 @@
 name: Set up Go
-description: Install Go at the version the module declares and download its dependencies
+description: Install Go at the version the module declares and download its dependencies, a private one included when the caller gives its key
+
+inputs:
+  private-module:
+    description: >-
+      Path of a private module's repository, github.com/<owner>/<repository>, spelled as go.mod spells it, with no major
+      version or package after it; empty when every dependency is public
+    default: ''
+  private-module-key:
+    description: Private half of a deploy key that may read the private module's repository; empty when private-module is
+    default: ''
 
 runs:
   using: composite
@@ -9,6 +19,15 @@ runs:
       with:
         go-version-file: go.mod
         cache-dependency-path: go.sum
+
+    # Runs when either input is given, so that the script can say which one is missing.
+    - name: Let git and Go read the private module
+      if: inputs.private-module != '' || inputs.private-module-key != ''
+      shell: sh
+      env:
+        PRIVATE_MODULE: ${{ inputs.private-module }}
+        PRIVATE_MODULE_KEY: ${{ inputs.private-module-key }}
+      run: sh "$GITHUB_ACTION_PATH/configure-private-module.sh"
 
     - name: Download dependencies
       shell: sh

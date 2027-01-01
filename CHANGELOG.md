@@ -4,7 +4,7 @@ Grouped by the day each pull request was opened, in New Zealand time, newest fir
 
 ## 2027-01-01
 
-- `setup-private-go-module` lets a job's Go commands download one private module from GitHub with a deploy key of its repository.
+- `setup-go` takes `private-module` and `private-module-key`, with which it also downloads one private module from GitHub, through a deploy key of its repository.
 
 ## 2026-12-29
 

@@ -12,11 +12,11 @@
 # way. Needs git, and ssh when the module is downloaded; a hosted runner has both and a job container
 # may not. POSIX sh, because it also runs in job containers that have no bash; CI runs it under dash.
 #
-# Usage: configure.sh
+# Usage: configure-private-module.sh
 # Reads from the environment:
-#   MODULE      path of the module's repository, github.com/<owner>/<repository>
-#   DEPLOY_KEY  private half of a deploy key that may read that repository
-#   GITHUB_ENV  file the variables for the job's later steps are written to
+#   PRIVATE_MODULE      path of the module's repository, github.com/<owner>/<repository>
+#   PRIVATE_MODULE_KEY  private half of a deploy key that may read that repository
+#   GITHUB_ENV          file the variables for the job's later steps are written to
 # Options: --help  print this header
 
 set -eu
@@ -32,26 +32,26 @@ fail() {
 }
 
 # A pattern and not grep, which would accept a value whose first line alone is of the form, and a
-# second line would set a variable of its own for the later steps, since MODULE goes to GITHUB_ENV.
+# second line would set a variable of its own for the later steps, since the value goes to GITHUB_ENV.
 # With .git at the end, as in a clone address, the settings below would match nothing Go asks for.
-case "${MODULE:-}" in
+case "${PRIVATE_MODULE:-}" in
     *[!A-Za-z0-9._/-]* | *.git | github.com//* | github.com/*/ | github.com/*/*/*) form=wrong ;;
     github.com/*/*) form=right ;;
     *) form=wrong ;;
 esac
-[ "$form" = right ] || fail "module is '${MODULE:-}'; it must be of the form github.com/<owner>/<repository>, with no .git, major version or package path after it"
-[ -n "${DEPLOY_KEY:-}" ] || fail "deploy-key is empty; is the secret set in this repository, and may this run read it?"
+[ "$form" = right ] || fail "private-module is '${PRIVATE_MODULE:-}'; it must be of the form github.com/<owner>/<repository>, with no .git, major version or package path after it"
+[ -n "${PRIVATE_MODULE_KEY:-}" ] || fail "private-module-key is empty; is the secret set in this repository, and may this run read it?"
 
 umask 077
 mkdir -p "$HOME/.ssh"
 key="$HOME/.ssh/private-go-module"
 hosts="$HOME/.ssh/private-go-module-hosts"
-printf '%s\n' "$DEPLOY_KEY" >"$key"
+printf '%s\n' "$PRIVATE_MODULE_KEY" >"$key"
 # GitHub's host key, from https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
 echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$hosts"
 
 # UserKnownHostsFile takes a list of files separated by spaces, which -i does not, so $hosts has double
 # quotes for ssh inside the single quotes for the shell.
 git config --global core.sshCommand "ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='\"$hosts\"'"
-git config --global "url.git@github.com:${MODULE#github.com/}.insteadOf" "https://$MODULE"
-echo "GOPRIVATE=$MODULE" >>"$GITHUB_ENV"
+git config --global "url.git@github.com:${PRIVATE_MODULE#github.com/}.insteadOf" "https://$PRIVATE_MODULE"
+echo "GOPRIVATE=$PRIVATE_MODULE" >>"$GITHUB_ENV"

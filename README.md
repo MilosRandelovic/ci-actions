@@ -1,6 +1,6 @@
 # ci-actions
 
-Shared composite GitHub Actions for Miloš's personal repositories. They cover what the repositories' workflows had each written out for themselves: setting up a toolchain at a pinned version, and the version, tag and release steps of a release workflow. They also give a job access to a private Go module. Build, lint and test steps stay in each repository's own workflow.
+Shared composite GitHub Actions for Miloš's personal repositories. They cover what the repositories' workflows had each written out for themselves: setting up a toolchain at a pinned version, and the version, tag and release steps of a release workflow. Build, lint and test steps stay in each repository's own workflow.
 
 ## Usage
 
@@ -16,8 +16,7 @@ The repository is public, so public and private repositories can both use it. An
 
 | Action | What it does |
 | --- | --- |
-| [setup-go](#setup-go) | Installs Go at the version the module declares and downloads the module's dependencies |
-| [setup-private-go-module](#setup-private-go-module) | Lets the job's Go commands download one private module from GitHub with a deploy key |
+| [setup-go](#setup-go) | Installs Go at the version the module declares and downloads the module's dependencies, a private one included when its key is given |
 | [setup-python](#setup-python) | Installs Python and a pinned uv, then creates the locked project environment |
 | [setup-node](#setup-node) | Installs the Node.js version the repository pins, with the npm cache, and runs `npm ci` |
 | [setup-flutter](#setup-flutter) | Installs the Flutter SDK the project pins in `.fvmrc`, with its cache, and fetches the dependencies at their locked versions |
@@ -38,24 +37,22 @@ The setup actions read their files (`go.mod`, `pyproject.toml`, `.nvmrc`, `.fvmr
 - uses: MilosRandelovic/ci-actions/actions/setup-go@main
 ```
 
-No inputs.
+For a repository whose module requires a private one:
+
+```yaml
+- uses: MilosRandelovic/ci-actions/actions/setup-go@main
+  with:
+    private-module: github.com/example/private-module
+    private-module-key: ${{ secrets.PRIVATE_MODULE_KEY }}
+```
+
+Inputs: `private-module`, `private-module-key`.
 
 The Go version is read from `go.mod`, and the module's dependencies are then downloaded. `actions/setup-go`, which this action runs, takes the version from the `toolchain` line of `go.mod` when there is one and from its `go` line otherwise. The cache is keyed on `go.sum`; a module with no dependencies has none, and `actions/setup-go` then warns and goes on without a cache.
 
-### setup-private-go-module
+The workflow's own token cannot read another private repository, so a private module needs a key. It is a deploy key of the module's repository: the public half is added there, without write access, and the private half is a secret of each repository that uses the module. It has no passphrase, because nothing in a job can type one. `private-module` is the path of that repository, `github.com/<owner>/<repository>`, spelled as `go.mod` spells it, without a major version or a package after it. Any other form fails the step. Capitals that differ from those in `go.mod` are not noticed until the download, which fails. An empty key fails the step too; that is what a run gives when it may not read the secret, such as one for a pull request from a fork.
 
-```yaml
-- uses: MilosRandelovic/ci-actions/actions/setup-private-go-module@main
-  with:
-    module: github.com/example/private-module
-    deploy-key: ${{ secrets.PRIVATE_MODULE_KEY }}
-```
-
-Inputs: `module`, `deploy-key`.
-
-For a repository whose module requires one from a private repository, which the workflow's own token cannot read. The step goes before the first one that downloads modules, `setup-go` included. The key is a deploy key of the private repository: the public half is added there, without write access, and the private half is a secret of each repository that uses the module. It has no passphrase, because nothing in a job can type one. `module` is the path of that repository, `github.com/<owner>/<repository>`, spelled as `go.mod` spells it, without a major version or a package after it. Any other form fails the step. Capitals that differ from those in `go.mod` do not: the step succeeds and the download fails. An empty key fails the step too; that is what a run gives when it may not read the secret, such as one for a pull request from a fork.
-
-The step writes the key into the job's home directory, has git fetch that repository over SSH with it, and sets `GOPRIVATE` for the later steps, so Go asks neither the public proxy nor the checksum database for the module. It serves one private module: a second use in the same job replaces the key and `GOPRIVATE`, and git then offers the second key for both repositories. Git matches an address by its beginning, so a repository of the same owner whose name starts with the module's is fetched over SSH with the key too. Every other SSH connection git makes in the later steps also uses this key, and a known-hosts file that holds only GitHub's host key, unless the step or the repository sets an SSH command of its own.
+With a private module the action writes the key into the job's home directory, has git fetch that repository over SSH with it, and sets `GOPRIVATE`, for its own download and for the later steps, so Go asks neither the public proxy nor the checksum database for the module. It serves one private module: a second use in the same job with another one replaces the key and `GOPRIVATE`, and git then offers the second key for both repositories. Git matches an address by its beginning, so a repository of the same owner whose name starts with the module's is fetched over SSH with the key too. Every other SSH connection git makes in the later steps also uses this key, and a known-hosts file that holds only GitHub's host key, unless the step or the repository sets an SSH command of its own.
 
 ### setup-python
 
