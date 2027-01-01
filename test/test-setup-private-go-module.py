@@ -93,7 +93,7 @@ class SetupPrivateGoModuleTests(unittest.TestCase):
         self.assert_nothing_configured()
 
     def test_a_module_of_another_form_is_refused(self) -> None:
-        for module in ("", "example/private-module", f"https://{MODULE}", f"{MODULE}/v2", "example.com/owner/module", "github.com//private-module", "github.com/example/", f"{MODULE}\nGOFLAGS=-mod=mod"):
+        for module in ("", "example/private-module", f"https://{MODULE}", f"{MODULE}/v2", f"{MODULE}.git", "example.com/owner/module", "github.com//private-module", "github.com/example/", f"{MODULE}\nGOFLAGS=-mod=mod"):
             with self.subTest(module=module):
                 result = self.configure({"module": module, "deploy-key": KEY})
                 self.assertNotEqual(result.returncode, 0)

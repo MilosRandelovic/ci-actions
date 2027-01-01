@@ -3,7 +3,7 @@ description: Let the job's Go commands download one private module from GitHub w
 
 inputs:
   module:
-    description: Path of the module's repository, github.com/<owner>/<repository>, with no major version or package after it
+    description: Path of the module's repository, github.com/<owner>/<repository>, spelled as go.mod spells it, with no major version or package after it
     required: true
   deploy-key:
     description: Private half of a deploy key that may read the module's repository

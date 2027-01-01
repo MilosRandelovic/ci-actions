@@ -28,9 +28,11 @@ fail() {
     exit 1
 }
 
-# A pattern and not grep, which would accept a value whose first line alone is of the form.
+# A pattern and not grep, which would accept a value whose first line alone is of the form, and a
+# second line would set a variable of its own for the later steps, since MODULE goes to GITHUB_ENV.
+# With .git at the end, as in a clone address, the settings below would match nothing Go asks for.
 case "${MODULE:-}" in
-    *[!A-Za-z0-9._/-]* | github.com//* | github.com/*/ | github.com/*/*/*) form=wrong ;;
+    *[!A-Za-z0-9._/-]* | *.git | github.com//* | github.com/*/ | github.com/*/*/*) form=wrong ;;
     github.com/*/*) form=right ;;
     *) form=wrong ;;
 esac
