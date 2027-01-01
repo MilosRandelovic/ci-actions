@@ -202,6 +202,6 @@ shellcheck actions/*/*.sh
 
 `test/validate-actions.py` holds every action to the same shape and keeps the examples in step with the action directories. The scripts an action runs live beside its `action.yml`, and each has a test that runs it as the action does, in a scratch directory: `git` runs for real in a scratch repository, with a scratch origin where the script fetches or pushes, `jq` is the machine's own, and `gh`, `ssh`, `uv` and the package installers are stand-ins that record what they were asked to do. The Tests section of [AGENTS.md](AGENTS.md) says what each stand-in answers and where a case departs from this.
 
-Adding an action: create `actions/<name>/action.yml`, keep any logic longer than a line in a script beside it with a test under `test/`, add a row and a section here, and use it in an example.
+A new action needs a very strong reason, an analysis of whether changing an existing one suits better, and Miloš's confirmation, all before it is written ([AGENTS.md, Conventions](AGENTS.md#conventions)). To add one he has confirmed: create `actions/<name>/action.yml`, keep any logic longer than a line in a script beside it with a test under `test/`, add a row and a section here, and use it in an example.
 
 A merge to `main` is the release, since a workflow that uses the actions references them at `@main`. A pull request that changes what an action does, takes or gives adds a line to [CHANGELOG.md](CHANGELOG.md).
