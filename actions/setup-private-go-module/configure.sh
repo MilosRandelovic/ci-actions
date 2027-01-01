@@ -39,7 +39,7 @@ case "${MODULE:-}" in
     github.com/*/*) form=right ;;
     *) form=wrong ;;
 esac
-[ "$form" = right ] || fail "module is '${MODULE:-}'; it must be of the form github.com/<owner>/<repository>, with no .git or package path after it"
+[ "$form" = right ] || fail "module is '${MODULE:-}'; it must be of the form github.com/<owner>/<repository>, with no .git, major version or package path after it"
 [ -n "${DEPLOY_KEY:-}" ] || fail "deploy-key is empty; is the secret set in this repository, and may this run read it?"
 
 umask 077
