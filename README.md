@@ -16,7 +16,7 @@ The repository is public, so public and private repositories can both use it. An
 
 | Action | What it does |
 | --- | --- |
-| [setup-go](#setup-go) | Installs Go at the version the module declares and downloads the module's dependencies, a private one included when its key is given |
+| [setup-go](#setup-go) | Installs Go at the version the module declares and downloads the module's dependencies |
 | [setup-python](#setup-python) | Installs Python and a pinned uv, then creates the locked project environment |
 | [setup-node](#setup-node) | Installs the Node.js version the repository pins, with the npm cache, and runs `npm ci` |
 | [setup-flutter](#setup-flutter) | Installs the Flutter SDK the project pins in `.fvmrc`, with its cache, and fetches the dependencies at their locked versions |

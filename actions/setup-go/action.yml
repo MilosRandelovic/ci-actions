@@ -1,14 +1,12 @@
 name: Set up Go
-description: Install Go at the version the module declares and download its dependencies, a private one included when the caller gives its key
+description: Install Go at the version the module declares and download its dependencies
 
 inputs:
   private-module:
-    description: >-
-      Path of a private module's repository, github.com/<owner>/<repository>, spelled as go.mod spells it, with no major
-      version or package after it; empty when every dependency is public
+    description: Repository of a private module, as github.com/<owner>/<repository>
     default: ''
   private-module-key:
-    description: Private half of a deploy key that may read the private module's repository; empty when private-module is
+    description: Private half of a deploy key for that repository
     default: ''
 
 runs:
