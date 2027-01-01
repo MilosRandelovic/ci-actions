@@ -5,10 +5,12 @@
 # told to fetch the module's repository over SSH with the key, and Go is told not to ask the public
 # proxy or checksum database for it. The key and the file holding GitHub's host key are named to ssh
 # by their full path, because in a job container ssh looks in the home directory of the account and
-# not in the one HOME names. Git uses both for its other SSH connections in the job too, and fetches
-# any repository whose address starts with the module's the same way. Needs git, and ssh when the
-# module is downloaded; a hosted runner has both and a job container may not. POSIX sh, because it
-# also runs in job containers that have no bash; CI runs it under dash.
+# not in the one HOME names.
+#
+# Git uses both for its other SSH connections in the job too, unless a step or the repository sets an
+# SSH command of its own, and fetches any repository whose address starts with the module's the same
+# way. Needs git, and ssh when the module is downloaded; a hosted runner has both and a job container
+# may not. POSIX sh, because it also runs in job containers that have no bash; CI runs it under dash.
 #
 # Usage: configure.sh
 # Reads from the environment:
@@ -48,8 +50,8 @@ printf '%s\n' "$DEPLOY_KEY" >"$key"
 # GitHub's host key, from https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
 echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$hosts"
 
-# ssh takes what it is given for the hosts as a list of files with spaces between them, so that path has
-# quotes of its own for ssh inside those for the shell.
+# UserKnownHostsFile takes a list of files separated by spaces, which -i does not, so $hosts has double
+# quotes for ssh inside the single quotes for the shell.
 git config --global core.sshCommand "ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='\"$hosts\"'"
 git config --global "url.git@github.com:${MODULE#github.com/}.insteadOf" "https://$MODULE"
 echo "GOPRIVATE=$MODULE" >>"$GITHUB_ENV"
