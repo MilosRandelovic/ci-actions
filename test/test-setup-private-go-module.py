@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import outputs, run_script, step_environment  # noqa: E402
 
 SCRIPT = "actions/setup-private-go-module/configure.sh"
-MODULE = "github.com/example/private-module"
+MODULE = "github.com/Example/private_module-2.x"
 KEY = "-----BEGIN KEY-----\nfirst line\nsecond line\n-----END KEY-----"
 
 
@@ -69,7 +69,7 @@ class SetupPrivateGoModuleTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         arguments = self.fetch(f"https://{MODULE}")
         self.assertIn("git@github.com", arguments)
-        self.assertIn("git-upload-pack 'example/private-module'", arguments)
+        self.assertIn(f"git-upload-pack '{MODULE.split('/', 1)[1]}'", arguments)
         key = Path(arguments[arguments.index("-i") + 1])
         self.assertEqual(key.read_text(encoding="utf-8"), KEY + "\n")
         self.assertEqual(key.stat().st_mode & 0o777, 0o600)
@@ -80,7 +80,7 @@ class SetupPrivateGoModuleTests(unittest.TestCase):
         self.assertEqual(len(files), 1)
         self.assertTrue(Path(files[0]).read_text(encoding="utf-8").startswith("github.com ssh-ed25519 "))
         self.assertEqual(outputs(self.job_variables), {"GOPRIVATE": MODULE})
-        self.assertEqual(self.fetch("https://github.com/example/another-module"), [])
+        self.assertEqual(self.fetch(f"https://{MODULE.rsplit('/', 1)[0]}/another-module"), [])
 
     def test_the_key_is_never_printed(self) -> None:
         result = self.configure({"module": MODULE, "deploy-key": KEY})
@@ -98,6 +98,7 @@ class SetupPrivateGoModuleTests(unittest.TestCase):
                 result = self.configure({"module": module, "deploy-key": KEY})
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("it must be of the form github.com/<owner>/<repository>", result.stderr)
+                self.assertNotIn("first line", result.stdout + result.stderr)
                 self.assert_nothing_configured()
 
     def test_help_configures_nothing(self) -> None:
